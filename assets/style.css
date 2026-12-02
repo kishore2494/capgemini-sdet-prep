@@ -550,3 +550,6 @@ pre.code .lang {
 @media (max-width: 640px) {
   .explain > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Show operators exactly as typed (no != -> ≠ ligatures) */
+code, pre, kbd { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
