@@ -12,6 +12,18 @@
   <h3 class="sub">Programs in TypeScript</h3>
 
   <details class="qa"><summary><span class="q">Reverse a string and check palindrome (TS)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>split('')</code> turns the string into an array of characters, <code>reverse()</code> flips the array, and <code>join('')</code> glues it back. The manual loop builds the result from the last character. The palindrome check uses the same two-pointer idea as Java.</p></div>
+<div><b>Steps</b><ol>
+<li><code>s.toLowerCase().replace(/[^a-z0-9]/g, '')</code>: the regex removes everything except letters and digits; the <code>g</code> flag means "all matches", not only the first.</li>
+<li><code>left</code> / <code>right</code> pointers move inward; strings are compared with <code>!==</code> (strict).</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) time and space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Emoji or other non-English characters?</i> Use <code>[...s]</code>, which splits by real characters (code points), instead of <code>split('')</code>.</li>
+</ul></div>
+</div>
+
 ```typescript
 // Reverse: built-in chain, and a manual loop
 const reverse1 = (s: string): string => s.split('').reverse().join('');
@@ -41,6 +53,17 @@ console.log(isPalindrome('Race car'));        // true
   </div></details>
 
   <details class="qa"><summary><span class="q">Character frequency, first unique character, duplicate characters (TS)</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A <code>Map&lt;string, number&gt;</code> counts each character and, unlike a plain object, keeps insertion order and allows any key type.</p></div>
+<div><b>Steps</b><ol>
+<li><code>for (const ch of s)</code> loops over the characters.</li>
+<li><code>freq.get(ch) ?? 0</code> gives the current count, or 0 if missing (<code>??</code> only falls back on <code>undefined</code>/<code>null</code>).</li>
+<li><code>[...freq]</code> converts the map into an array of <code>[key, value]</code> pairs.</li>
+<li><code>find(([, count]) =&gt; count === 1)</code> destructures each pair, skipping the key with the leading comma; <code>?.[0]</code> takes the key if one was found, otherwise gives <code>undefined</code>.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space.</p></div>
+</div>
+
 ```typescript
 function charFrequency(s: string): Map<string, number> {
   const freq = new Map<string, number>();      // Map keeps insertion order
@@ -63,6 +86,16 @@ console.log(duplicates);                       // [ 'a', 't', 'o' ]
   </div></details>
 
   <details class="qa"><summary><span class="q">Remove duplicates from an array and find duplicates (TS)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A <code>Set</code> only stores unique values (in insertion order); spreading it into <code>[...]</code> gives an array back. <code>indexOf</code> returns the <b>first</b> index of a value, so "<code>indexOf(n) === i</code>" is true only for the first occurrence.</p></div>
+<div><b>Steps</b><ul>
+<li><code>[...new Set(nums)]</code>: unique values.</li>
+<li><code>filter((n, i) =&gt; nums.indexOf(n) === i)</code>: keeps first occurrences.</li>
+<li><code>filter((n, i) =&gt; nums.indexOf(n) !== i)</code>: keeps repeats; wrap in a Set so each duplicate is reported once.</li>
+</ul></div>
+<div><b>Complexity</b><p>Set: O(n). <code>indexOf</code> inside <code>filter</code>: O(n²), which is fine for small lists, but mention it.</p></div>
+</div>
+
 ```typescript
 const nums = [4, 2, 4, 1, 2, 9];
 
@@ -75,6 +108,16 @@ console.log(unique1, unique2, dups);
   </div></details>
 
   <details class="qa"><summary><span class="q">Second largest number, and the default <code>sort()</code> trap (TS)</span><span class="t hot">Trap question</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The same single-pass logic as Java, using <code>-Infinity</code> as the "nothing yet" value. The trap: <code>sort()</code> without a compare function converts numbers to <b>strings</b> and sorts them alphabetically, so "100" comes before "9".</p></div>
+<div><b>Steps</b><ol>
+<li>Track <code>first</code> and <code>second</code>; skip values equal to <code>first</code>.</li>
+<li>Return <code>undefined</code> when there's no second value.</li>
+<li>For numeric sorting, pass <code>(a, b) =&gt; a - b</code>: a negative result puts <code>a</code> first. Use <code>b - a</code> for descending.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) single pass; sorting is O(n log n).</p></div>
+</div>
+
 ```typescript
 function secondLargest(arr: number[]): number | undefined {
   let first = -Infinity, second = -Infinity;
@@ -93,6 +136,16 @@ console.log([10, 9, 1, 100].sort((a, b) => a - b));     // [1, 9, 10, 100]
   </div></details>
 
   <details class="qa"><summary><span class="q">Anagram check and vowel count (TS one-liners)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Normalise both words (lowercase, remove whitespace, sort the letters). Anagrams give identical strings. For vowels, a regex finds every vowel and the number of matches is the count.</p></div>
+<div><b>Steps</b><ul>
+<li><code>/\s/g</code> matches every whitespace character.</li>
+<li><code>s.match(/[aeiou]/gi)</code> returns an array of matches, or <code>null</code> when there are none (the <code>i</code> flag means case-insensitive).</li>
+<li><code>?? []</code> turns <code>null</code> into an empty array so <code>.length</code> is 0 instead of crashing.</li>
+</ul></div>
+<div><b>Complexity</b><p>Anagram: O(n log n) because of the sort. Vowels: O(n).</p></div>
+</div>
+
 ```typescript
 const normalise = (s: string) => s.toLowerCase().replace(/\s/g, '').split('').sort().join('');
 const isAnagram = (a: string, b: string) => normalise(a) === normalise(b);
@@ -105,6 +158,19 @@ console.log(countVowels('Capgemini Hyderabad'));    // 7
   </div></details>
 
   <details class="qa"><summary><span class="q">Flatten a nested array, and group objects by a key (TS)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>flat(Infinity)</code> flattens to any depth. The manual version uses recursion: if an item is an array, flatten it and spread the result in; otherwise push the item. <code>reduce</code> builds one object by visiting each element.</p></div>
+<div><b>Steps</b><ol>
+<li><code>reduce&lt;Record&lt;string, string[]&gt;&gt;(fn, {})</code> tells TypeScript the accumulator's type; it starts as <code>{}</code>.</li>
+<li><code>(acc[t.status] ??= [])</code> creates the array the first time a status appears (<code>??=</code> assigns only if the value is null or undefined).</li>
+<li><code>.push(t.name)</code> adds the test name; <code>return acc</code> passes the object on to the next step.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) for both.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Newer built-in?</i> <code>Object.groupBy(results, t =&gt; t.status)</code> (ES2024).</li>
+</ul></div>
+</div>
+
 ```typescript
 // Flatten
 const nested = [1, [2, [3, [4]], 5]];
@@ -137,6 +203,15 @@ console.log(byStatus);   // { passed: [ 'login', 'search' ], failed: [ 'cart' ] 
   </div></details>
 
   <details class="qa"><summary><span class="q">Two sum with a Map (TS)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Same as the Java version: for each number, check whether <code>target - number</code> was seen before.</p></div>
+<div><b>Steps</b><ul>
+<li>The return type <code>[number, number] | null</code> is a <b>tuple</b> (an array with exactly two numbers) or null.</li>
+<li><code>seen.get(need)!</code>: the <code>!</code> tells TypeScript "this isn't undefined", which is safe because we just checked <code>has()</code>.</li>
+</ul></div>
+<div><b>Complexity</b><p>O(n) time, O(n) space.</p></div>
+</div>
+
 ```typescript
 function twoSum(nums: number[], target: number): [number, number] | null {
   const seen = new Map<number, number>();     // value -> index
@@ -152,6 +227,22 @@ console.log(twoSum([2, 7, 11, 15], 9));        // [ 0, 1 ]
   </div></details>
 
   <details class="qa"><summary><span class="q">Write a generic <code>retry()</code> and <code>waitUntil()</code> helper</span><span class="t hot">SDET favourite</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>retry</code> runs an async function and, if it throws, waits and tries again, up to <code>attempts</code> times. <code>waitUntil</code> keeps checking a condition until it's true or a deadline passes. Both are things a framework needs, and they show async/await, generics and error handling in one go.</p></div>
+<div><b>Steps</b><ol>
+<li><code>&lt;T&gt;</code> (a generic) means <code>retry</code> returns whatever type <code>fn</code> returns, for example a token string.</li>
+<li><code>return await fn()</code>: the <code>await</code> matters. Without it, a rejected promise would be returned unhandled and the <code>catch</code> wouldn't run.</li>
+<li>On error: remember it, log it, and <code>await sleep(delayMs)</code> before the next try (except after the last attempt).</li>
+<li>After all attempts fail, <code>throw lastError</code> so the caller sees the real error.</li>
+<li><code>sleep</code> wraps <code>setTimeout</code> in a Promise so it can be awaited.</li>
+<li><code>waitUntil</code>: <code>deadline = now + timeout</code>; loop: if the condition is true, return; otherwise sleep and check again; after the deadline, throw a clear error.</li>
+</ol></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Exponential backoff?</i> <code>await sleep(delayMs * 2 ** (i - 1))</code>.</li>
+<li><i>Only retry some errors?</i> Check the error type or status in <code>catch</code> and rethrow the others immediately.</li>
+</ul></div>
+</div>
+
     <p>This tests async/await, generics and error handling together, and it's something a framework really needs (for example, retrying a token call against a slow auth service).</p>
 ```typescript
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));

@@ -378,6 +378,21 @@ public final class ConfigManager {
   <h3 class="sub">Predict the output</h3>
 
   <details class="qa"><summary><span class="q">10 output questions Capgemini written tests like</span><span class="t hot">Written round</span></summary><div class="a">
+<div class="explain">
+<div><b>Why each answer</b><ol>
+<li><b>Integer cache</b>: autoboxing calls <code>Integer.valueOf()</code>, which returns the <b>same cached object</b> for −128…127. <code>==</code> compares references, so 127 → true and 128 → two different objects → false. Always use <code>equals()</code>.</li>
+<li><b>1 + 2 + "3" + 4 + 5</b>: evaluated left to right. 1 + 2 = 3 (numbers); 3 + "3" = "33" (now a String); after that every <code>+</code> is concatenation → "3345".</li>
+<li><b>Division</b>: int ÷ int drops the decimals (10/3 = 3; % gives the remainder 1). With a double, 10/3.0 = 3.3333333333333335 (binary floating point). <code>'a' + 1</code>: the char becomes its code 97 → 98; casting back to char gives 'b'.</li>
+<li><b>Immutability</b>: <code>toUpperCase()</code> returns a <b>new</b> String that nobody stores; <code>s</code> still points to "abc". The fix is <code>s = s.toUpperCase();</code></li>
+<li><b>i++ + ++i</b>: <code>i++</code> gives 5, then i becomes 6; <code>++i</code> makes it 7 and gives 7; 5 + 7 = 12 is stored in i.</li>
+<li><b>finally + return</b>: the value 1 is ready to return, <code>finally</code> runs (prints), then the method returns 1. A <code>return</code> inside <code>finally</code> would override it (bad practice).</li>
+<li><b>Static method hiding</b>: static methods belong to the class, and the call is decided at compile time by the <b>reference</b> type (Parent) → "Parent".</li>
+<li><b>print(null)</b>: <code>null</code> fits both <code>Object</code> and <code>String</code>; Java picks the <b>most specific</b> type, String. With two unrelated overloads (String and Integer) it would be ambiguous → compile error.</li>
+<li><b>ConcurrentModificationException</b>: for-each uses an Iterator; <code>list.remove()</code> changes the list behind its back, and the next <code>next()</code> detects it and throws.</li>
+<li><b>Defaults</b>: array slots get default values (int → 0, objects → null, boolean → false). Local variables get no defaults and must be initialised before use.</li>
+</ol></div>
+</div>
+
 ```java
 // 1. Integer cache
 Integer a = 127, b = 127, c = 128, d = 128;

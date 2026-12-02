@@ -3,7 +3,7 @@
 Single-page study guide for the Capgemini SDET / Playwright Automation interviews:
 coding-round programs (Java + TypeScript), write-the-script tasks (Selenium + Playwright),
 Playwright, Selenium/TestNG/XPath, Core Java, API/GraphQL/Spring, framework/BDD/CI-CD,
-scenario and HR questions, an 86-question practice quiz and a cheat sheet.
+~50 real-time scenario questions, HR questions, step-by-step explanations for every program, an 86-question practice quiz and a cheat sheet.
 
 Live site: https://kishore2494.github.io/capgemini-sdet-prep/
 

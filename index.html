@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <script>
   try { var t = JSON.parse(localStorage.getItem("prep-theme")); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
 </script>
@@ -58,7 +58,7 @@
     <a href="#framework"><span class="num">11</span><span>Framework · BDD · CI/CD</span><span class="cnt"></span></a>
 
     <div class="nav-group">Senior &amp; HR</div>
-    <a href="#scenarios"><span class="num">12</span><span>Scenario questions</span><span class="cnt"></span></a>
+    <a href="#scenarios"><span class="num">12</span><span>Real-time scenarios</span><span class="cnt"></span></a>
     <a href="#hr"><span class="num">13</span><span>Managerial &amp; HR</span><span class="cnt"></span></a>
 
     <div class="nav-group">Practice</div>
@@ -86,7 +86,7 @@
   <div class="hero">
     <div class="eyebrow">Study guide · Playwright · Selenium · Java · TypeScript · API</div>
     <h1>Crack the Capgemini SDET interview</h1>
-    <p>Everything to revise before Saturday's drive, in one place: the coding-round programs with solutions, the technical questions for both roles, scenario answers for a senior SDET, a practice quiz and a one-page cheat sheet.</p>
+    <p>Everything to revise before Saturday's drive, in one place: every coding-round program explained step by step, the technical questions for both roles, about 50 real-time scenario questions with answers, a practice quiz and a one-page cheat sheet.</p>
     <div class="countdown" data-target="2026-12-05T09:00:00+05:30">
       <div class="cd-box"><b data-cd="d">–</b><span>days</span></div>
       <div class="cd-box"><b data-cd="h">–</b><span>hours</span></div>
@@ -328,7 +328,7 @@ CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifica
 <section class="sec" id="java-coding" data-short="Java programs">
   <div class="eyebrow">Section 04 · Coding round</div>
   <h2>Java programs for the coding round</h2>
-  <p class="lead">These are the programs Capgemini panels ask most for automation roles: strings, arrays and numbers first, then collections and streams. For each one, try writing it yourself before opening the card. Every solution compiles and has the expected output in a comment.</p>
+  <p class="lead">These are the programs Capgemini panels ask most for automation roles: strings, arrays and numbers first, then collections and streams. Every card has a green <b>How it works</b> box: the idea in plain words, the steps, a dry run with sample input, the complexity and the follow-up questions interviewers ask. Read the box, close the card, write the code yourself, then compare. Every solution has the expected output in a comment.</p>
   <div class="sec-tools">
     <button class="chip-btn" type="button" data-open-all>Open all</button>
     <button class="chip-btn" type="button" data-close-all>Close all</button>
@@ -347,6 +347,22 @@ CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifica
   <h3 class="sub">Strings</h3>
 
   <details class="qa"><summary><span class="q">Reverse a string without using <code>reverse()</code></span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A Java <code>String</code> can't be changed in place (it's immutable), so we build a new one with the characters in reverse order. Way 1 reads from the last index to the first and appends. Way 2 copies the characters into an array and swaps the two ends, moving inward.</p></div>
+<div><b>Steps</b><ol>
+<li><code>toCharArray()</code> copies the characters into an array we're allowed to change.</li>
+<li><code>left</code> starts at index 0, <code>right</code> at the last index (<code>length - 1</code>).</li>
+<li>While <code>left &lt; right</code>: swap <code>chars[left]</code> and <code>chars[right]</code> using a <code>temp</code> variable, then move both pointers one step toward the middle.</li>
+<li>When the pointers meet, every pair has been swapped; <code>new String(chars)</code> turns the array back into a String.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"abcd"</code> → swap a↔d → <code>"dbca"</code> → swap b↔c → <code>"dcba"</code> → left=2, right=1 → stop.</p></div>
+<div><b>Complexity</b><p>Way 1: O(n²) time, because every <code>+</code> creates a new String. Way 2: O(n) time, O(n) space for the array.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Recursive version?</i> <code>return s.isEmpty() ? s : reverse(s.substring(1)) + s.charAt(0);</code> It works but is O(n²) and uses n stack frames.</li>
+<li><i>Reverse only the words?</i> See the "reverse words" card below.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class ReverseString {
 
     // Way 1: loop from the end (simple, but O(n^2) because Strings are immutable)
@@ -382,6 +398,22 @@ CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifica
   </div></details>
 
   <details class="qa"><summary><span class="q">Check if a string is a palindrome (ignore case and symbols)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A palindrome reads the same forwards and backwards. Clean the text first (keep only letters and digits, all lowercase), then compare characters from both ends moving inward. The first mismatch means it's not a palindrome.</p></div>
+<div><b>Steps</b><ol>
+<li><code>replaceAll("[^A-Za-z0-9]", "")</code>: the regex <code>[^...]</code> means "anything NOT in this set", so spaces, commas and colons are deleted.</li>
+<li><code>toLowerCase()</code> makes <code>'M'</code> and <code>'m'</code> equal.</li>
+<li>Two pointers: compare <code>charAt(left)</code> with <code>charAt(right)</code>; return <code>false</code> on the first difference.</li>
+<li>If the loop finishes without a mismatch, return <code>true</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"Madam"</code> → <code>"madam"</code>: m=m ✓, a=a ✓, the middle <code>d</code> is never compared → <code>true</code>.</p></div>
+<div><b>Complexity</b><p>O(n) time; O(n) space for the cleaned copy.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Without regex or extra space?</i> Move <code>left</code> forward while <code>!Character.isLetterOrDigit(...)</code>, and <code>right</code> backward the same way.</li>
+<li><i>Empty string?</i> It counts as a palindrome (returns true). Say this out loud; it shows you think about edge cases.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class PalindromeString {
 
     static boolean isPalindrome(String s) {
@@ -405,6 +437,24 @@ CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifica
   </div></details>
 
   <details class="qa"><summary><span class="q">Count vowels and consonants in a string (e.g. your name)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Look at every character once. A letter is either a vowel (a, e, i, o, u) or a consonant. Anything else (space, digit, symbol) is skipped.</p></div>
+<div><b>Steps</b><ol>
+<li>Lowercase the text once, so you only need to check <code>'a'</code>–<code>'z'</code>.</li>
+<li>Loop over <code>toCharArray()</code> with a for-each.</li>
+<li><code>ch &gt;= 'a' &amp;&amp; ch &lt;= 'z'</code> is true only for letters (chars compare by their numeric code).</li>
+<li>Vowel check with <code>==</code>. That's correct here because <code>char</code> is a primitive (only Strings need <code>equals</code>).</li>
+<li>Increment the matching counter.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"capgemini"</code>: c(C) a(V) p(C) g(C) e(V) m(C) i(V) n(C) i(V) → 4 vowels, 5 consonants.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Print the vowels found?</i> Append them to a <code>StringBuilder</code>.</li>
+<li><i>Count each vowel separately?</i> <code>int[] c = new int[5]; c["aeiou".indexOf(ch)]++;</code></li>
+<li><i>Is 'y' a vowel?</i> Ask the interviewer. Clarifying requirements is part of the score.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class VowelConsonantCount {
     public static void main(String[] args) {
         String text = "Capgemini Hyderabad";
@@ -427,6 +477,23 @@ CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifica
   </div></details>
 
   <details class="qa"><summary><span class="q">Find duplicate and unique characters <b>without using collections</b></span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Every character has a number code (<code>'a'</code> = 97, <code>'p'</code> = 112). Use that number as an <b>index</b> into an <code>int</code> array of size 256, so <code>count['a']</code> holds how many times <code>'a'</code> appeared. Arrays are not collections, so this meets the "no collections" rule.</p></div>
+<div><b>Steps</b><ol>
+<li>First loop: <code>count[s.charAt(i)]++</code>. The char is automatically converted to its int code and used as the index.</li>
+<li>Second loop goes over the <b>string</b> again, not the array, so results print in order of first appearance.</li>
+<li><code>printed[]</code> remembers which characters were already reported, so <code>'r'</code> isn't printed twice.</li>
+<li>Count &gt; 1 → duplicate; count == 1 → unique.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"programming"</code> → counts p1 r2 o1 g2 a1 m2 i1 n1. Walking the string: p unique, r dup(2), o unique, g dup(2), (r skip), a unique, m dup(2), (m skip), i unique, n unique, (g skip).</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) extra space (always 256 slots, whatever the input size).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Case-insensitive?</i> Lowercase the string first.</li>
+<li><i>Ignore spaces?</i> <code>if (ch == ' ') continue;</code></li>
+<li><i>Why 256?</i> It covers extended ASCII. For any Unicode text use <code>int[65536]</code> or a HashMap.</li>
+</ul></div>
+</div>
+
     <p>Arrays are not collections, so an <code>int[256]</code> count array is allowed. Index it by the character's code.</p>
 <pre class="code" data-lang="java"><code class="language-java">public class DuplicateCharsNoCollections {
     public static void main(String[] args) {
@@ -464,6 +531,22 @@ CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifica
   </div></details>
 
   <details class="qa"><summary><span class="q">Count the frequency of each character (HashMap and Java 8 streams)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A Map stores character → count. For each character, read the current count (0 if not there yet) and store count + 1. <code>LinkedHashMap</code> keeps characters in the order they first appeared, so the output is predictable.</p></div>
+<div><b>Steps</b><ol>
+<li><code>getOrDefault(ch, 0)</code> returns the existing count, or 0 for a new character.</li>
+<li><code>put(ch, count + 1)</code> stores the new count. <code>merge(ch, 1, Integer::sum)</code> does both in one call.</li>
+<li>Streams version: <code>chars()</code> gives an <code>IntStream</code> of codes → <code>mapToObj(c -&gt; (char) c)</code> turns them back into <code>Character</code>s → <code>groupingBy(identity, LinkedHashMap::new, counting())</code> groups equal characters and counts each group.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"automation"</code>: a→1, u→1, t→1, o→1, m→1, a→2, t→2, i→1, o→2, n→1.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space, where k is the number of distinct characters.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Sorted by character?</i> Use a <code>TreeMap</code>.</li>
+<li><i>The most frequent?</i> <code>Collections.max(freq.entrySet(), Map.Entry.comparingByValue()).getKey()</code></li>
+<li><i>Why Long in the stream version?</i> <code>Collectors.counting()</code> always returns <code>Long</code>.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -490,6 +573,21 @@ public class CharFrequency {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the first non-repeating (and first repeating) character</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Two passes. First count everything, then return the first character whose count is 1. Order matters, so use <code>LinkedHashMap</code>, or loop over the string again. For the <i>first repeating</i> character, return the first one you've already seen.</p></div>
+<div><b>Steps</b><ol>
+<li>Build counts in a <code>LinkedHashMap</code> (insertion order).</li>
+<li>Walk <code>entrySet()</code> in that order and return the first key with value 1.</li>
+<li><code>firstRepeating</code>: <code>Set.add()</code> returns <code>false</code> when the element is already in the set, and that's your answer.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"swiss"</code>: s3 w1 i1 → first with count 1 is <b>w</b>. <code>"abcdbea"</code>: a, b, c, d added; then b → <code>add</code> fails → <b>b</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Return the index?</i> Loop over the string with the counts and return <code>i</code>.</li>
+<li><i>With streams?</i> <code>freq.entrySet().stream().filter(e -&gt; e.getValue() == 1).map(Map.Entry::getKey).findFirst()</code></li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class FirstNonRepeating {
@@ -521,6 +619,21 @@ public class FirstNonRepeating {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check if two strings are anagrams</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Two strings are anagrams if they contain the same characters the same number of times. Either sort both and compare, or count <b>up</b> for one string and <b>down</b> for the other; every count must end at zero.</p></div>
+<div><b>Steps</b><ol>
+<li>Remove spaces and lowercase both strings.</li>
+<li>If the lengths differ, return <code>false</code> immediately (quick exit).</li>
+<li>In one loop: <code>count[a.charAt(i)]++</code> and <code>count[b.charAt(i)]--</code>.</li>
+<li>Any slot that isn't 0 means a character appears a different number of times → <code>false</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"listen"</code> vs <code>"silent"</code>: each of l, i, s, t, e, n gets +1 and −1 → all zeros → <code>true</code>.</p></div>
+<div><b>Complexity</b><p>Sorting: O(n log n). Counting: O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Group a list of words into anagram groups?</i> Key = the word's sorted characters, stored in a <code>Map&lt;String, List&lt;String&gt;&gt;</code>.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.Arrays;
 
 public class AnagramCheck {
@@ -560,6 +673,22 @@ public class AnagramCheck {
   </div></details>
 
   <details class="qa"><summary><span class="q">Reverse the order of words, and reverse each word in a sentence</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Split the sentence into words. Then either print the words from last to first, or print each word reversed, keeping the original order.</p></div>
+<div><b>Steps</b><ol>
+<li><code>trim()</code> removes leading and trailing spaces.</li>
+<li><code>split("\\s+")</code> splits on one or more whitespace characters. <code>\\s</code> is the regex <code>\s</code> with Java's extra backslash.</li>
+<li>Word order: loop from the last index down to 0, adding a space between words but not after the last one.</li>
+<li>Each word: <code>new StringBuilder(word).reverse()</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"I love Java"</code> → <code>["I","love","Java"]</code> → order reversed: <code>"Java love I"</code>; each word reversed: <code>"I evol avaJ"</code>.</p></div>
+<div><b>Complexity</b><p>O(n) time and space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Without <code>split</code>?</i> Walk the string, build a word until you hit a space, then add the word to a list.</li>
+<li><i>Reverse each word without StringBuilder?</i> Use the char-array swap from the first card on each word.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class ReverseWords {
     public static void main(String[] args) {
         String s = "  I love   Java automation ";
@@ -586,6 +715,22 @@ public class AnagramCheck {
   </div></details>
 
   <details class="qa"><summary><span class="q">Count the words in a sentence and how often each word occurs</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The word count is the length of the split array. For occurrences, use a map of word → count.</p></div>
+<div><b>Steps</b><ol>
+<li>Lowercase first, so "Test" and "test" count as the same word.</li>
+<li><code>split("\\s+")</code> handles several spaces between words.</li>
+<li><code>merge(w, 1, Integer::sum)</code>: if <code>w</code> is new, store 1; otherwise add 1 to the old value.</li>
+<li><code>forEach((word, c) -&gt; …)</code> prints only the words with count &gt; 1.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"test the test and test the code"</code> → 7 words; test=3, the=2, and=1, code=1.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Ignore punctuation?</i> <code>text.replaceAll("[^a-zA-Z ]", "")</code> first.</li>
+<li><i>Most frequent word?</i> Find the entry with the highest value.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class WordCount {
@@ -607,6 +752,20 @@ public class WordCount {
   </div></details>
 
   <details class="qa"><summary><span class="q">Remove duplicate characters from a string (keep first occurrence)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Keep a "seen" flag for every character, and append a character only the first time you see it.</p></div>
+<div><b>Steps</b><ol>
+<li><code>boolean[256]</code> starts with every value <code>false</code> (Java's default).</li>
+<li>For each character: if it hasn't been seen, mark it seen and append it.</li>
+<li>Streams: <code>chars().distinct()</code> keeps the first occurrence of each code; map back to String and <code>joining()</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"programming"</code>: p r o g appended → r skipped → a m appended → m skipped → i n appended → g skipped → <code>"progamin"</code>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) extra space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Keep only characters that never repeat?</i> Count first (see the duplicates card), then append the ones with count == 1.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.stream.Collectors;
 
 public class RemoveDuplicateChars {
@@ -635,6 +794,22 @@ public class RemoveDuplicateChars {
   </div></details>
 
   <details class="qa"><summary><span class="q">Compress a string: "aaabbcdddd" → "a3b2c1d4"</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Walk the string and count each <b>run</b> of the same character. When the character changes, or the string ends, write the character followed by the run length.</p></div>
+<div><b>Steps</b><ol>
+<li><code>count = 1</code> for the first character.</li>
+<li>Loop <code>i</code> from 1 to <code>length</code> (inclusive). If <code>charAt(i)</code> equals the previous character → <code>count++</code>.</li>
+<li>Otherwise (a different character, or <code>i == length</code>) → append the previous character and <code>count</code>, then reset <code>count</code> to 1.</li>
+<li>Letting <code>i</code> reach <code>length</code> is what writes out the <b>last</b> run.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"aaabbc"</code>: i1 a=a (2), i2 a=a (3), i3 b≠a → "a3", i4 b=b (2), i5 c≠b → "a3b2", i6 end → "a3b2c1".</p></div>
+<div><b>Complexity</b><p>O(n) time, O(n) for the output.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Return the original if compression isn't shorter?</i> Compare the lengths at the end.</li>
+<li><i>Decompress "a12b3"?</i> Read a character, then read all following digits as a number.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class StringCompression {
 
     static String compress(String s) {
@@ -661,6 +836,21 @@ public class RemoveDuplicateChars {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the maximum occurring character</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Count while scanning, and keep track of the best so far, so one loop is enough.</p></div>
+<div><b>Steps</b><ol>
+<li>Skip spaces.</li>
+<li><code>count[ch]++</code>.</li>
+<li>If this count is now greater than <code>max</code>, update <code>max</code> and <code>maxChar</code>.</li>
+<li>Ties: the character that reached the max first wins, because the check is <code>&gt;</code>, not <code>&gt;=</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"test automation"</code>: t reaches 1, 2, 3, 4; a and o reach 2 → answer <b>t, 4 times</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>All characters tied for max?</i> After the loop, go through the array and print every char whose count == max.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class MaxOccurringChar {
     public static void main(String[] args) {
         String s = "test automation";
@@ -681,6 +871,21 @@ public class RemoveDuplicateChars {
   </div></details>
 
   <details class="qa"><summary><span class="q">Count letters, digits, spaces and special characters</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Classify each character with the <code>Character</code> helper methods. The order of the checks matters: letter → digit → whitespace → everything else is "special".</p></div>
+<div><b>Steps</b><ol>
+<li><code>Character.isLetter(ch)</code> → letters++</li>
+<li><code>Character.isDigit(ch)</code> → digits++</li>
+<li><code>Character.isWhitespace(ch)</code> → spaces++</li>
+<li>Anything else → special++</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"Selenium 4.21 @ Hyd!"</code>: letters S,e,l,e,n,i,u,m,H,y,d = 11 · digits 4,2,1 = 3 · spaces 3 · special <code>. @ !</code> = 3.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Validate a password (at least 1 uppercase, 1 digit, 1 special, length ≥ 8)?</i> Same loop with boolean flags. This is a realistic SDET question, because you'll test such rules.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class CharTypes {
     public static void main(String[] args) {
         String s = "Selenium 4.21 @ Hyd!";
@@ -700,6 +905,19 @@ public class RemoveDuplicateChars {
   </div></details>
 
   <details class="qa"><summary><span class="q">Swap two strings without a third variable</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Join both strings into one, then cut each original back out using their lengths.</p></div>
+<div><b>Steps</b><ol>
+<li><code>a = a + b</code> → <code>"HelloWorld"</code> (10 chars).</li>
+<li><code>b = a.substring(0, a.length() - b.length())</code> → first 10 − 5 = 5 chars → <code>"Hello"</code> (the old a).</li>
+<li><code>a = a.substring(b.length())</code> → from index 5 to the end → <code>"World"</code> (the old b).</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) time; creates new String objects, because Strings are immutable.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Why does this work at all?</i> Because <code>substring</code> uses the length of the <b>other</b> string, which we still know.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class SwapStrings {
     public static void main(String[] args) {
         String a = "Hello", b = "World";
@@ -712,6 +930,21 @@ public class RemoveDuplicateChars {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check balanced brackets: "{[()()]}"</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The bracket opened last must be closed first, which is last-in, first-out, so use a <b>stack</b>. Push every opening bracket. On a closing bracket, pop and check that it's the matching pair.</p></div>
+<div><b>Steps</b><ol>
+<li>Opening <code>( [ {</code> → <code>push</code>.</li>
+<li>Closing bracket with an empty stack → <code>false</code> (nothing to close).</li>
+<li>Pop and compare: <code>)</code> must pop <code>(</code>, and so on.</li>
+<li>At the end the stack must be empty; otherwise something was left open.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"{[()]}"</code>: push { [ ( → <code>)</code> pops ( ✓ → <code>]</code> pops [ ✓ → <code>}</code> pops { ✓ → empty → true. <code>"([)]"</code>: push ( [ → <code>)</code> pops [ ✗ → false.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(n) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Only round brackets?</i> A counter is enough: +1 for <code>(</code>, −1 for <code>)</code>; it must never go negative and must end at 0.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.ArrayDeque;
 import java.util.Deque;
 
@@ -745,6 +978,22 @@ public class BalancedBrackets {
   <h3 class="sub">Arrays</h3>
 
   <details class="qa"><summary><span class="q">Find the largest and second largest number (one pass)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Scan once and keep two variables: the biggest and the second biggest seen so far. When a new biggest arrives, the old biggest moves down to second.</p></div>
+<div><b>Steps</b><ol>
+<li>Start both at <code>Integer.MIN_VALUE</code> (smaller than any real input).</li>
+<li><code>n &gt; first</code> → <code>second = first; first = n;</code></li>
+<li>Else if <code>n &gt; second &amp;&amp; n != first</code> → <code>second = n</code>. The <code>!= first</code> stops a duplicate max (35, 35) from becoming second.</li>
+<li>If <code>second</code> is still <code>MIN_VALUE</code> at the end, all values were equal and there's no second largest.</li>
+</ol></div>
+<div><b>Dry run</b><p>12 → f12 · 35 → f35 s12 · 1 no · 10 no · 34 → s34 · 35 equals first, skip · 1 no → <b>35, 34</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space. Sorting is O(n log n), and it breaks on duplicates unless you dedupe first.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Kth largest?</i> A <code>PriorityQueue</code> (min-heap) of size k, or sort the distinct values.</li>
+<li><i>Second smallest?</i> Flip the comparisons and start at <code>Integer.MAX_VALUE</code>.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class SecondLargest {
@@ -773,6 +1022,21 @@ public class SecondLargest {
   </div></details>
 
   <details class="qa"><summary><span class="q">Remove duplicates from an array (unsorted with a Set, sorted in place without)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><b>Unsorted:</b> a <code>LinkedHashSet</code> drops repeats automatically and keeps the order. <b>Sorted:</b> duplicates sit next to each other, so copy each <i>new</i> value forward using two pointers. No extra memory needed.</p></div>
+<div><b>Steps</b><ol>
+<li><code>k</code> marks the end of the "unique" part (starts at index 0).</li>
+<li><code>i</code> scans from index 1.</li>
+<li>When <code>b[i] != b[k]</code>, a new value was found: <code>k++</code>, then <code>b[k] = b[i]</code>.</li>
+<li>Indexes 0..k now hold the unique values.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1,1,2,3,3,3,7]: k=0 (1) · i2: 2 → k1 · i3: 3 → k2 · i6: 7 → k3 → <b>1 2 3 7</b>.</p></div>
+<div><b>Complexity</b><p>Set: O(n) time, O(n) space. Two pointers: O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Unsorted and no collections?</i> Sort it first and then use two pointers (O(n log n)), or nested loops (O(n²)).</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class RemoveDuplicatesArray {
@@ -798,6 +1062,20 @@ public class RemoveDuplicatesArray {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the duplicate elements in an array</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>Set.add()</code> returns <code>false</code> for something already in the set, so that's a duplicate. Without collections, compare each element with the ones before it (already reported?) and after it (repeated?).</p></div>
+<div><b>Steps</b><ol>
+<li>Set way: <code>if (!seen.add(n)) dups.add(n);</code>. A second set stops a value seen 3 times from being reported twice.</li>
+<li>Loop way: for each <code>i</code>, check indexes <code>0..i-1</code>. If the value is there, it was already handled, so skip it.</li>
+<li>Otherwise look ahead in <code>i+1..end</code>; on the first match, print it and <code>break</code>.</li>
+</ol></div>
+<div><b>Complexity</b><p>Set: O(n). Nested loops: O(n²) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>How many times each?</i> A HashMap of counts.</li>
+<li><i>Values are in the range 1..n?</i> Mark visited by flipping <code>a[|v|-1]</code> negative (O(1) space trick).</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class FindDuplicates {
@@ -829,6 +1107,22 @@ public class FindDuplicates {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the missing number in 1..n</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The sum of 1..n is known in advance: <code>n(n+1)/2</code>. Subtract the actual sum and what's left is the missing number. The XOR version uses <code>x ^ x = 0</code>: XOR all of 1..n with all the elements, and only the missing one survives.</p></div>
+<div><b>Steps</b><ol>
+<li><code>n = length + 1</code>, because one number is missing.</li>
+<li><code>expected = n * (n + 1) / 2</code>.</li>
+<li><code>actual</code> = sum of the array.</li>
+<li>missing = <code>expected - actual</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1,2,4,5,6]: n = 6 → expected 21, actual 18 → <b>3</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Several numbers missing?</i> A <code>boolean[n+1]</code> "present" array, then print the indexes still false.</li>
+<li><i>Overflow for big n?</i> Use <code>long</code> or the XOR version.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class MissingNumber {
     public static void main(String[] args) {
         int[] a = {1, 2, 4, 5, 6};               // 1..6 with one missing
@@ -848,6 +1142,20 @@ public class FindDuplicates {
   </div></details>
 
   <details class="qa"><summary><span class="q">Two sum: find indices of two numbers that add up to a target</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>For each number, the partner you need is <code>target − number</code>. A HashMap of "values seen so far → index" tells you in O(1) whether that partner has already appeared.</p></div>
+<div><b>Steps</b><ol>
+<li><code>need = target - nums[i]</code>.</li>
+<li>If <code>need</code> is in the map → the answer is <code>[map.get(need), i]</code>.</li>
+<li>Otherwise store <code>nums[i] → i</code> and move on.</li>
+</ol></div>
+<div><b>Dry run</b><p>[2,7,11,15], target 9: i0 needs 7 → not seen, store 2 · i1 needs 2 → seen at 0 → <b>[0, 1]</b>.</p></div>
+<div><b>Complexity</b><p>HashMap: O(n) time, O(n) space. Brute force with two loops: O(n²) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Array is sorted?</i> Two pointers from both ends: move <code>left</code> right if the sum is too small, <code>right</code> left if too big (O(1) space).</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class TwoSum {
@@ -878,6 +1186,22 @@ public class TwoSum {
   </div></details>
 
   <details class="qa"><summary><span class="q">Sort an array without <code>Arrays.sort()</code> (bubble sort)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Compare each pair of neighbours and swap them if they're in the wrong order. After each full pass, the largest remaining value has "bubbled" to the end, so the next pass can stop one place earlier.</p></div>
+<div><b>Steps</b><ol>
+<li>The outer loop counts passes (<code>i</code>).</li>
+<li>The inner loop compares <code>a[j]</code> and <code>a[j+1]</code> up to <code>length - 1 - i</code>; the last <code>i</code> items are already in place.</li>
+<li>Swap with a <code>temp</code> variable if <code>a[j] &gt; a[j+1]</code>.</li>
+<li>If a whole pass makes no swaps, the array is sorted → <code>break</code> early.</li>
+</ol></div>
+<div><b>Dry run</b><p>[5,1,4,2,8] → pass 1: [1,4,2,5,8] → pass 2: [1,2,4,5,8] → pass 3: no swaps → stop.</p></div>
+<div><b>Complexity</b><p>O(n²) worst and average; O(n) best (already sorted); O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>What does <code>Arrays.sort</code> use?</i> Dual-pivot quicksort for primitives, TimSort (stable) for objects: O(n log n).</li>
+<li><i>Selection sort?</i> Each pass finds the minimum and swaps it to the front: one swap per pass.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.Arrays;
 
 public class BubbleSort {
@@ -902,6 +1226,20 @@ public class BubbleSort {
   </div></details>
 
   <details class="qa"><summary><span class="q">Move all zeros to the end (keep order of the others)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Copy every non-zero value to the next free slot at the front, then fill the remaining slots with zeros. The non-zeros keep their order.</p></div>
+<div><b>Steps</b><ol>
+<li><code>pos</code> = the next free slot at the front (starts at 0).</li>
+<li>For each non-zero <code>a[i]</code>: <code>a[pos++] = a[i]</code>.</li>
+<li>Fill <code>a[pos..end]</code> with 0.</li>
+</ol></div>
+<div><b>Dry run</b><p>[0,1,0,3,12] → front becomes 1, 3, 12 (pos = 3) → fill → <b>[1,3,12,0,0]</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Zeros to the front?</i> Same idea scanning from the end.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.Arrays;
 
 public class MoveZeros {
@@ -918,6 +1256,22 @@ public class MoveZeros {
   </div></details>
 
   <details class="qa"><summary><span class="q">Reverse an array in place, and rotate it by k</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Rotating right by k means the last k elements move to the front. Trick: reverse the whole array, then reverse the first k elements and the rest separately.</p></div>
+<div><b>Steps</b><ol>
+<li><code>k = k % length</code>: rotating by the full length changes nothing (and k may be larger than the length).</li>
+<li>Reverse everything.</li>
+<li>Reverse indexes <code>0..k-1</code>.</li>
+<li>Reverse indexes <code>k..end</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1..7], k = 3 → [7,6,5,4,3,2,1] → [5,6,7, 4,3,2,1] → <b>[5,6,7,1,2,3,4]</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Easier way with extra memory?</i> <code>out[(i + k) % n] = a[i]</code>.</li>
+<li><i>Rotate left by k?</i> Same as rotating right by <code>n - k</code>.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.Arrays;
 
 public class RotateArray {
@@ -952,6 +1306,20 @@ public class RotateArray {
   </div></details>
 
   <details class="qa"><summary><span class="q">Merge two sorted arrays into one sorted array</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Both arrays are sorted, so the smallest remaining value is always at the front of one of them. Compare the two fronts, take the smaller, and advance that pointer.</p></div>
+<div><b>Steps</b><ol>
+<li>Pointers <code>i</code> (into a), <code>j</code> (into b), <code>k</code> (into output).</li>
+<li>While both arrays still have elements: copy the smaller one and advance its pointer.</li>
+<li>Copy whatever is left in the array that isn't finished.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1,4,7] + [2,3,8,10] → 1, 2, 3, 4, 7 → a is done → copy 8, 10.</p></div>
+<div><b>Complexity</b><p>O(n + m) time and space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Where else is this used?</i> It's the "merge" step of merge sort.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.Arrays;
 
 public class MergeSorted {
@@ -970,6 +1338,20 @@ public class MergeSorted {
   </div></details>
 
   <details class="qa"><summary><span class="q">Maximum subarray sum (Kadane's algorithm)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>At each position, decide whether it's better to <b>extend</b> the current subarray or <b>start fresh</b> here. If the running sum has gone below the current element, the past only hurts, so restart.</p></div>
+<div><b>Steps</b><ol>
+<li><code>current = max(a[i], current + a[i])</code>.</li>
+<li><code>best = max(best, current)</code>.</li>
+<li>Start both at <code>a[0]</code> (not 0), so an all-negative array returns its largest value.</li>
+</ol></div>
+<div><b>Dry run</b><p>-2, 1, -3, 4, -1, 2, 1, -5, 4 → current: -2, 1, -2, 4, 3, 5, <b>6</b>, 1, 5 → best = 6.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Return the subarray itself?</i> Remember the start index when you restart, and the end index when <code>best</code> improves.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class MaxSubarray {
     public static void main(String[] args) {
         int[] a = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
@@ -985,6 +1367,19 @@ public class MergeSorted {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find common elements of two arrays</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Put one array into a <code>HashSet</code> for fast lookup, then walk the other array and keep the values the set contains.</p></div>
+<div><b>Steps</b><ol>
+<li>Build <code>setA</code> from array a.</li>
+<li>For each n in b: <code>if (setA.contains(n)) common.add(n)</code>. A Set result stops 5 from being reported twice.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n + m) time, O(n) space. Nested loops: O(n·m).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Both sorted, no collections?</i> Two pointers: move the smaller one; when equal, record the value and move both.</li>
+<li><i>Union?</i> <code>addAll</code> both into one Set.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 
 public class CommonElements {
@@ -1007,6 +1402,23 @@ public class CommonElements {
   <h3 class="sub">Numbers</h3>
 
   <details class="qa"><summary><span class="q">Fibonacci series (iterative and recursive)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Each number is the sum of the two before it (0, 1, 1, 2, 3, 5…). Keep only the last two values and slide them forward.</p></div>
+<div><b>Steps</b><ol>
+<li><code>a = 0, b = 1</code>.</li>
+<li>Print <code>a</code>.</li>
+<li><code>next = a + b; a = b; b = next;</code></li>
+<li>Repeat <code>count</code> times.</li>
+<li>The recursive version: <code>fib(n) = fib(n-1) + fib(n-2)</code>, with base case <code>n &lt;= 1 → n</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>(0,1) print 0 → (1,1) print 1 → (1,2) print 1 → (2,3) print 2 → (3,5) print 3 → …</p></div>
+<div><b>Complexity</b><p>Iterative: O(n) time, O(1) space. Recursive: O(2ⁿ), because <code>fib(n-2)</code> is recalculated again and again.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Make recursion fast?</i> Memoization: store each result in an array or map the first time it's computed (O(n)).</li>
+<li><i>Print all Fibonacci numbers below 100?</i> <code>while (a &lt; 100)</code> instead of counting.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class Fibonacci {
 
     static void printSeries(int count) {           // O(n)
@@ -1033,6 +1445,21 @@ public class CommonElements {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check prime, and print primes in a range</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A prime has no divisors except 1 and itself. You only need to try divisors up to √n: if n = a × b, at least one of a or b is ≤ √n.</p></div>
+<div><b>Steps</b><ol>
+<li><code>n &lt; 2</code> → not prime (0 and 1 aren't prime).</li>
+<li>Try <code>i</code> from 2 while <code>i * i &lt;= n</code>. The <code>(long)</code> cast avoids int overflow for very large n.</li>
+<li><code>n % i == 0</code> → found a divisor → not prime.</li>
+<li>Loop finished without a divisor → prime.</li>
+</ol></div>
+<div><b>Dry run</b><p>29: try 2, 3, 4, 5 (5×5 = 25 ≤ 29; 6×6 = 36 &gt; 29 stops) → none divide → <b>prime</b>.</p></div>
+<div><b>Complexity</b><p>O(√n) per number.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>All primes up to 1,000,000?</i> Sieve of Eratosthenes: cross out the multiples of each prime (O(n log log n)).</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class PrimeNumbers {
 
     static boolean isPrime(int n) {
@@ -1055,6 +1482,21 @@ public class CommonElements {
   </div></details>
 
   <details class="qa"><summary><span class="q">Factorial (iterative, recursive, and for large n)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>n! = n × (n−1) × … × 1. Either loop and multiply, or recurse with the base case 0! = 1! = 1.</p></div>
+<div><b>Steps</b><ol>
+<li>Iterative: <code>result = 1</code>, multiply by 2, 3, … n.</li>
+<li>Recursive: <code>n * recursive(n - 1)</code> until <code>n &lt;= 1</code>.</li>
+<li>BigInteger: same loop, but <code>multiply()</code> on objects with no size limit.</li>
+</ol></div>
+<div><b>Dry run</b><p>5! = 1×2 = 2 → ×3 = 6 → ×4 = 24 → ×5 = <b>120</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time. Recursion also uses O(n) stack (very large n → <code>StackOverflowError</code>).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Overflow?</i> <code>int</code> overflows after 12!, <code>long</code> after 20!, so use <code>BigInteger</code>.</li>
+<li><i>Negative input?</i> <code>throw new IllegalArgumentException("n must be ≥ 0")</code>.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.math.BigInteger;
 
 public class Factorial {
@@ -1084,6 +1526,22 @@ public class Factorial {
   </div></details>
 
   <details class="qa"><summary><span class="q">Armstrong number (153 = 1³ + 5³ + 3³)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A number is Armstrong if the sum of its digits, each raised to the power of the <b>number of digits</b>, equals the number itself.</p></div>
+<div><b>Steps</b><ol>
+<li><code>digits = String.valueOf(n).length()</code>.</li>
+<li><code>temp % 10</code> takes the last digit; add <code>digit^digits</code> to the sum.</li>
+<li><code>temp /= 10</code> drops the last digit; repeat until <code>temp</code> is 0.</li>
+<li>Compare the sum with the original <code>n</code>. That's why we worked on a copy, <code>temp</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>153 (3 digits): 3³ = 27, 5³ = 125, 1³ = 1 → 27 + 125 + 1 = 153 ✓.</p></div>
+<div><b>Complexity</b><p>O(d), where d is the number of digits.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Armstrong numbers up to 1000?</i> 1–9, 153, 370, 371, 407.</li>
+<li><i>Avoid <code>Math.pow</code> (it returns a double)?</i> Multiply in a small loop.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class Armstrong {
 
     static boolean isArmstrong(int n) {
@@ -1106,6 +1564,22 @@ public class Factorial {
   </div></details>
 
   <details class="qa"><summary><span class="q">Reverse a number and check palindrome number</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>% 10</code> gives the last digit; <code>/ 10</code> removes it. Build the reversed number by shifting it one place left (× 10) and adding the digit.</p></div>
+<div><b>Steps</b><ol>
+<li><code>rev = rev * 10 + n % 10;</code></li>
+<li><code>n /= 10;</code></li>
+<li>Repeat until <code>n == 0</code>.</li>
+<li>A palindrome number equals its own reverse.</li>
+</ol></div>
+<div><b>Dry run</b><p>123 → rev 3, n 12 → rev 32, n 1 → rev 321, n 0 → <b>321</b>.</p></div>
+<div><b>Complexity</b><p>O(d) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Overflow?</i> Before multiplying, check <code>rev &gt; Integer.MAX_VALUE / 10</code>, or use <code>long</code>.</li>
+<li><i>Using strings?</i> <code>new StringBuilder(String.valueOf(n)).reverse()</code>, but they usually want the math.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class ReverseNumber {
 
     static int reverse(int n) {
@@ -1127,6 +1601,20 @@ public class Factorial {
   </div></details>
 
   <details class="qa"><summary><span class="q">Swap two numbers without a temp variable</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Arithmetic: keep the total in <code>a</code>, then subtract to recover each original. XOR: <code>x ^ y ^ y = x</code>, so XOR-ing twice gives the value back.</p></div>
+<div><b>Steps</b><ol>
+<li><code>a = a + b</code> → 30 (the total).</li>
+<li><code>b = a - b</code> → 30 − 20 = 10 (the old a).</li>
+<li><code>a = a - b</code> → 30 − 10 = 20 (the old b).</li>
+</ol></div>
+<div><b>Complexity</b><p>O(1).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Risk of the + version?</i> <code>a + b</code> can overflow for big ints; XOR can't.</li>
+<li><i>One-liner?</i> <code>b = a + b - (a = b);</code>, but readability counts more in interviews.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class SwapNumbers {
     public static void main(String[] args) {
         int a = 10, b = 20;
@@ -1145,6 +1633,18 @@ public class Factorial {
   </div></details>
 
   <details class="qa"><summary><span class="q">Sum of digits, count of digits, FizzBuzz and other quick ones</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Five small classics in one program; each uses one simple trick.</p></div>
+<div><b>Steps</b><ul>
+<li><b>Sum and count of digits:</b> the same <code>% 10</code> / <code>/ 10</code> loop as reversing a number.</li>
+<li><b>FizzBuzz:</b> check 15 <b>first</b> (divisible by both 3 and 5), then 3, then 5. Checking 3 first would print "Fizz" for 15.</li>
+<li><b>Single number:</b> XOR cancels pairs (<code>x ^ x = 0</code>, <code>x ^ 0 = x</code>), so only the unpaired value remains.</li>
+<li><b>Leap year:</b> divisible by 4 but not by 100, <b>unless</b> divisible by 400 (2000 leap, 1900 not).</li>
+<li><b>1..n without a loop:</b> recursion. Call <code>printUpTo(n-1)</code> first, then print <code>n</code>, so the numbers come out in ascending order as the calls return.</li>
+</ul></div>
+<div><b>Complexity</b><p>All are O(n) or O(d), with O(1) extra space; the recursion uses O(n) stack.</p></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class QuickOnes {
     public static void main(String[] args) {
         // Sum and count of digits
@@ -1187,6 +1687,22 @@ public class Factorial {
   <h3 class="sub">Patterns</h3>
 
   <details class="qa"><summary><span class="q">Star and number patterns: triangle, pyramid, Floyd's triangle</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The outer loop is <b>rows</b>; the inner loops decide <b>what goes on each row</b>. Work out the formula linking the row number <code>i</code> to how many spaces and stars it needs.</p></div>
+<div><b>Steps</b><ul>
+<li><b>Right triangle:</b> row i has i stars.</li>
+<li><b>Pyramid:</b> row i has <code>(n - i)</code> spaces, then i <code>"* "</code>. The space after each star centres it.</li>
+<li><b>Inverted:</b> the outer loop runs from n down to 1.</li>
+<li><b>Floyd's triangle:</b> one counter <code>num</code> keeps increasing across all rows.</li>
+</ul></div>
+<div><b>Dry run</b><p>Pyramid, n = 4: row 1 → 3 spaces + 1 star; row 2 → 2 + 2; row 3 → 1 + 3; row 4 → 0 + 4.</p></div>
+<div><b>Complexity</b><p>O(n²) characters printed.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Diamond?</i> A pyramid followed by an inverted pyramid of n−1 rows.</li>
+<li><i>Hollow square?</i> Print <code>*</code> only when <code>i==1 || i==n || j==1 || j==n</code>, otherwise a space.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">public class Patterns {
     public static void main(String[] args) {
         int n = 4;
@@ -1228,6 +1744,20 @@ public class Factorial {
   <h3 class="sub">Collections &amp; Java 8 streams</h3>
 
   <details class="qa"><summary><span class="q">Sort a HashMap by value</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A <code>HashMap</code> has no order, so you sort its <b>entries</b> (key-value pairs): either in a list, or by streaming them into a <code>LinkedHashMap</code>, which remembers insertion order.</p></div>
+<div><b>Steps</b><ol>
+<li><code>new ArrayList&lt;&gt;(map.entrySet())</code> copies the entries into a sortable list.</li>
+<li><code>Map.Entry.comparingByValue()</code> compares by value; wrapping it with <code>Comparator.reverseOrder()</code> makes it descending.</li>
+<li>Streams: <code>sorted(...)</code>, then <code>toMap(key, value, (x, y) -&gt; x, LinkedHashMap::new)</code>. The third argument resolves duplicate keys (there won't be any here), and the fourth picks <code>LinkedHashMap</code> so the sorted order is kept. A plain <code>toMap</code> would give a HashMap and lose the order.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(k log k) for k entries.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Top 3 only?</i> Add <code>.limit(3)</code>.</li>
+<li><i>Sort by value, then by key?</i> <code>comparingByValue().thenComparing(Map.Entry.comparingByKey())</code> (you may need explicit type arguments).</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 import java.util.stream.Collectors;
 
@@ -1257,6 +1787,26 @@ public class SortMapByValue {
   </div></details>
 
   <details class="qa"><summary><span class="q">Java 8 streams practice: filter, sum, second highest, group by, max salary</span><span class="t hot">Senior panels love this</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A stream is a pipeline: a <b>source</b> (list) → <b>intermediate</b> steps (<code>filter</code>, <code>map</code>, <code>sorted</code>, <code>distinct</code>), which are lazy → one <b>terminal</b> step (<code>collect</code>, <code>sum</code>, <code>max</code>, <code>count</code>) that runs everything and gives the result.</p></div>
+<div><b>Line by line</b><ul>
+<li><b>evens</b>: <code>filter</code> keeps items where <code>n % 2 == 0</code>.</li>
+<li><b>sum</b>: <code>mapToInt</code> turns <code>Integer</code> objects into primitive ints, so <code>sum()</code> is available.</li>
+<li><b>secondHighest</b>: <code>distinct</code> → sort descending → <code>skip(1)</code> drops the highest → <code>findFirst</code>.</li>
+<li><b>dups</b>: <code>!seen.add(n)</code> is true for values already seen. It uses an outside set: fine in a sequential stream, unsafe in a parallel one (say so).</li>
+<li><b>top</b>: <code>max(Comparator.comparingDouble(Employee::salary))</code>.</li>
+<li><b>namesByDept</b>: <code>groupingBy(dept)</code>, with a downstream <code>mapping(name, toList())</code> that keeps only the names.</li>
+<li><b>avgByDept</b>: <code>groupingBy</code> + <code>averagingDouble</code>.</li>
+<li><b>namesWithA</b>: <code>map</code> to name → <code>filter</code> startsWith → <code>sorted</code>.</li>
+</ul></div>
+<div><b>Complexity</b><p>Each pipeline is O(n), except those with <code>sorted</code>, which are O(n log n).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>map vs flatMap?</i> <code>flatMap</code> flattens nested collections: <code>List&lt;List&lt;String&gt;&gt;</code> → a stream of String.</li>
+<li><i>partitioningBy?</i> Splits into exactly two groups, true and false (e.g. pass vs fail).</li>
+<li><i>Can a stream be reused?</i> No. It throws <code>IllegalStateException</code>, so create a new one.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">import java.util.*;
 import java.util.stream.Collectors;
 
@@ -1332,6 +1882,18 @@ public class StreamsPractice {
   <h3 class="sub">Programs in TypeScript</h3>
 
   <details class="qa"><summary><span class="q">Reverse a string and check palindrome (TS)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>split('')</code> turns the string into an array of characters, <code>reverse()</code> flips the array, and <code>join('')</code> glues it back. The manual loop builds the result from the last character. The palindrome check uses the same two-pointer idea as Java.</p></div>
+<div><b>Steps</b><ol>
+<li><code>s.toLowerCase().replace(/[^a-z0-9]/g, '')</code>: the regex removes everything except letters and digits; the <code>g</code> flag means "all matches", not only the first.</li>
+<li><code>left</code> / <code>right</code> pointers move inward; strings are compared with <code>!==</code> (strict).</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) time and space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Emoji or other non-English characters?</i> Use <code>[...s]</code>, which splits by real characters (code points), instead of <code>split('')</code>.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">// Reverse: built-in chain, and a manual loop
 const reverse1 = (s: string): string =&gt; s.split('').reverse().join('');
 
@@ -1359,6 +1921,17 @@ console.log(isPalindrome('Race car'));        // true</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Character frequency, first unique character, duplicate characters (TS)</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A <code>Map&lt;string, number&gt;</code> counts each character and, unlike a plain object, keeps insertion order and allows any key type.</p></div>
+<div><b>Steps</b><ol>
+<li><code>for (const ch of s)</code> loops over the characters.</li>
+<li><code>freq.get(ch) ?? 0</code> gives the current count, or 0 if missing (<code>??</code> only falls back on <code>undefined</code>/<code>null</code>).</li>
+<li><code>[...freq]</code> converts the map into an array of <code>[key, value]</code> pairs.</li>
+<li><code>find(([, count]) =&gt; count === 1)</code> destructures each pair, skipping the key with the leading comma; <code>?.[0]</code> takes the key if one was found, otherwise gives <code>undefined</code>.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">function charFrequency(s: string): Map&lt;string, number&gt; {
   const freq = new Map&lt;string, number&gt;();      // Map keeps insertion order
   for (const ch of s) {
@@ -1379,6 +1952,16 @@ console.log(duplicates);                       // [ 'a', 't', 'o' ]</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Remove duplicates from an array and find duplicates (TS)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A <code>Set</code> only stores unique values (in insertion order); spreading it into <code>[...]</code> gives an array back. <code>indexOf</code> returns the <b>first</b> index of a value, so "<code>indexOf(n) === i</code>" is true only for the first occurrence.</p></div>
+<div><b>Steps</b><ul>
+<li><code>[...new Set(nums)]</code>: unique values.</li>
+<li><code>filter((n, i) =&gt; nums.indexOf(n) === i)</code>: keeps first occurrences.</li>
+<li><code>filter((n, i) =&gt; nums.indexOf(n) !== i)</code>: keeps repeats; wrap in a Set so each duplicate is reported once.</li>
+</ul></div>
+<div><b>Complexity</b><p>Set: O(n). <code>indexOf</code> inside <code>filter</code>: O(n²), which is fine for small lists, but mention it.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">const nums = [4, 2, 4, 1, 2, 9];
 
 const unique1 = [...new Set(nums)];                               // [4, 2, 1, 9]
@@ -1389,6 +1972,16 @@ console.log(unique1, unique2, dups);</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Second largest number, and the default <code>sort()</code> trap (TS)</span><span class="t hot">Trap question</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The same single-pass logic as Java, using <code>-Infinity</code> as the "nothing yet" value. The trap: <code>sort()</code> without a compare function converts numbers to <b>strings</b> and sorts them alphabetically, so "100" comes before "9".</p></div>
+<div><b>Steps</b><ol>
+<li>Track <code>first</code> and <code>second</code>; skip values equal to <code>first</code>.</li>
+<li>Return <code>undefined</code> when there's no second value.</li>
+<li>For numeric sorting, pass <code>(a, b) =&gt; a - b</code>: a negative result puts <code>a</code> first. Use <code>b - a</code> for descending.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) single pass; sorting is O(n log n).</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">function secondLargest(arr: number[]): number | undefined {
   let first = -Infinity, second = -Infinity;
   for (const n of arr) {
@@ -1405,6 +1998,16 @@ console.log([10, 9, 1, 100].sort((a, b) =&gt; a - b));     // [1, 9, 10, 100]</c
   </div></details>
 
   <details class="qa"><summary><span class="q">Anagram check and vowel count (TS one-liners)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Normalise both words (lowercase, remove whitespace, sort the letters). Anagrams give identical strings. For vowels, a regex finds every vowel and the number of matches is the count.</p></div>
+<div><b>Steps</b><ul>
+<li><code>/\s/g</code> matches every whitespace character.</li>
+<li><code>s.match(/[aeiou]/gi)</code> returns an array of matches, or <code>null</code> when there are none (the <code>i</code> flag means case-insensitive).</li>
+<li><code>?? []</code> turns <code>null</code> into an empty array so <code>.length</code> is 0 instead of crashing.</li>
+</ul></div>
+<div><b>Complexity</b><p>Anagram: O(n log n) because of the sort. Vowels: O(n).</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">const normalise = (s: string) =&gt; s.toLowerCase().replace(/\s/g, '').split('').sort().join('');
 const isAnagram = (a: string, b: string) =&gt; normalise(a) === normalise(b);
 
@@ -1415,6 +2018,19 @@ console.log(countVowels('Capgemini Hyderabad'));    // 7</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Flatten a nested array, and group objects by a key (TS)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>flat(Infinity)</code> flattens to any depth. The manual version uses recursion: if an item is an array, flatten it and spread the result in; otherwise push the item. <code>reduce</code> builds one object by visiting each element.</p></div>
+<div><b>Steps</b><ol>
+<li><code>reduce&lt;Record&lt;string, string[]&gt;&gt;(fn, {})</code> tells TypeScript the accumulator's type; it starts as <code>{}</code>.</li>
+<li><code>(acc[t.status] ??= [])</code> creates the array the first time a status appears (<code>??=</code> assigns only if the value is null or undefined).</li>
+<li><code>.push(t.name)</code> adds the test name; <code>return acc</code> passes the object on to the next step.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) for both.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Newer built-in?</i> <code>Object.groupBy(results, t =&gt; t.status)</code> (ES2024).</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">// Flatten
 const nested = [1, [2, [3, [4]], 5]];
 console.log(nested.flat(Infinity));                  // [1, 2, 3, 4, 5]
@@ -1445,6 +2061,15 @@ console.log(byStatus);   // { passed: [ 'login', 'search' ], failed: [ 'cart' ] 
   </div></details>
 
   <details class="qa"><summary><span class="q">Two sum with a Map (TS)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Same as the Java version: for each number, check whether <code>target - number</code> was seen before.</p></div>
+<div><b>Steps</b><ul>
+<li>The return type <code>[number, number] | null</code> is a <b>tuple</b> (an array with exactly two numbers) or null.</li>
+<li><code>seen.get(need)!</code>: the <code>!</code> tells TypeScript "this isn't undefined", which is safe because we just checked <code>has()</code>.</li>
+</ul></div>
+<div><b>Complexity</b><p>O(n) time, O(n) space.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">function twoSum(nums: number[], target: number): [number, number] | null {
   const seen = new Map&lt;number, number&gt;();     // value -&gt; index
   for (let i = 0; i &lt; nums.length; i++) {
@@ -1458,6 +2083,22 @@ console.log(twoSum([2, 7, 11, 15], 9));        // [ 0, 1 ]</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Write a generic <code>retry()</code> and <code>waitUntil()</code> helper</span><span class="t hot">SDET favourite</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>retry</code> runs an async function and, if it throws, waits and tries again, up to <code>attempts</code> times. <code>waitUntil</code> keeps checking a condition until it's true or a deadline passes. Both are things a framework needs, and they show async/await, generics and error handling in one go.</p></div>
+<div><b>Steps</b><ol>
+<li><code>&lt;T&gt;</code> (a generic) means <code>retry</code> returns whatever type <code>fn</code> returns, for example a token string.</li>
+<li><code>return await fn()</code>: the <code>await</code> matters. Without it, a rejected promise would be returned unhandled and the <code>catch</code> wouldn't run.</li>
+<li>On error: remember it, log it, and <code>await sleep(delayMs)</code> before the next try (except after the last attempt).</li>
+<li>After all attempts fail, <code>throw lastError</code> so the caller sees the real error.</li>
+<li><code>sleep</code> wraps <code>setTimeout</code> in a Promise so it can be awaited.</li>
+<li><code>waitUntil</code>: <code>deadline = now + timeout</code>; loop: if the condition is true, return; otherwise sleep and check again; after the deadline, throw a clear error.</li>
+</ol></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Exponential backoff?</i> <code>await sleep(delayMs * 2 ** (i - 1))</code>.</li>
+<li><i>Only retry some errors?</i> Check the error type or status in <code>catch</code> and rethrow the others immediately.</li>
+</ul></div>
+</div>
+
     <p>This tests async/await, generics and error handling together, and it's something a framework really needs (for example, retrying a token call against a slow auth service).</p>
 <pre class="code" data-lang="typescript"><code class="language-typescript">const sleep = (ms: number) =&gt; new Promise&lt;void&gt;(resolve =&gt; setTimeout(resolve, ms));
 
@@ -1680,7 +2321,7 @@ const merged = [...[1, 2], ...[3]];     // [1, 2, 3]</code></pre>
 <section class="sec" id="scripts" data-short="Script tasks">
   <div class="eyebrow">Section 06 · Coding round · live automation</div>
   <h2>Write-the-script tasks: Selenium (Java) and Playwright (TS)</h2>
-  <p class="lead">Besides pure programs, panels often say "write a script that…" and watch you type. Each card below shows the Selenium Java way and the Playwright TypeScript way side by side; use the tabs. Knowing both, and saying <i>why</i> Playwright needs less code, is exactly what these two roles want.</p>
+  <p class="lead">Besides pure programs, panels often say "write a script that…" and watch you type. Each card below shows the Selenium Java way and the Playwright TypeScript way side by side; use the tabs. Knowing both, and saying <i>why</i> Playwright needs less code, is exactly what these two roles want. Each card starts with a <b>How it works</b> box explaining both versions step by step.</p>
   <div class="sec-tools">
     <button class="chip-btn" type="button" data-open-all>Open all</button>
     <button class="chip-btn" type="button" data-close-all>Close all</button>
@@ -1689,6 +2330,24 @@ const merged = [...[1, 2], ...[3]];     // [1, 2, 3]</code></pre>
   <h3 class="sub">Framework building blocks</h3>
 
   <details class="qa"><summary><span class="q">Write a login test using Page Object Model</span><span class="t hot">Most asked</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Separate <b>how to find things</b> (the page class) from <b>what to test</b> (the test class). When the login screen changes, you fix one file, not 40 tests.</p></div>
+<div><b>Selenium</b><ol>
+<li><code>LoginPage</code> receives the <code>driver</code> in its constructor and creates a <code>WebDriverWait</code> (10 s).</li>
+<li>The <code>By</code> fields only <i>describe</i> locators; nothing is searched until a method runs.</li>
+<li><code>login()</code> waits until the username box is visible, types, then types the password and clicks the button.</li>
+<li><code>getError()</code> waits for the error to be visible and returns its text.</li>
+<li><code>LoginTest extends BaseTest</code>, which opens and closes the browser. The test creates the page, calls <code>login</code>, and asserts. The URL check uses <code>urlContains</code> with a wait because the redirect takes time.</li>
+</ol></div>
+<div><b>Playwright</b><ol>
+<li>The page class stores <code>Locator</code>s built from the <code>page</code> fixture. Locators are lazy: nothing is searched until an action runs.</li>
+<li>Every action is <code>await</code>ed, and auto-waiting makes explicit waits unnecessary.</li>
+<li><code>await expect(page).toHaveURL(/\/dashboard/)</code> keeps checking until the URL matches or 5 s pass.</li>
+</ol></div>
+<div><b>Say this</b><p>"Page classes own locators and actions; tests own the flow and the assertions. If the UI changes, I update one class."</p></div>
+<div><b>Watch out</b><p>Don't hard-code passwords (read them from config or CI secrets). Keep assertions in tests, not hidden inside page methods.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">// ---------- LoginPage.java ----------
 import org.openqa.selenium.By;
@@ -1799,6 +2458,18 @@ test.describe('Login', () =&gt; {
   </div></details>
 
   <details class="qa"><summary><span class="q">Thread-safe DriverFactory with <code>ThreadLocal</code> + BaseTest (for parallel runs)</span><span class="t hot">Senior must-know</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Create the right browser (local or on a grid), and give <b>each test thread its own</b> browser so parallel tests don't collide.</p></div>
+<div><b>How it works</b><ol>
+<li><code>ThreadLocal&lt;WebDriver&gt;</code> works like a map from thread to driver: <code>set()</code> stores the driver for the current thread, and <code>get()</code> returns only that thread's driver.</li>
+<li><code>init()</code> reads the <code>gridUrl</code> system property. If it's set, it creates a <code>RemoteWebDriver</code> (Selenium Grid or Selenoid); otherwise a local Chrome, Firefox or Edge.</li>
+<li><code>quit()</code> closes the browser and calls <code>remove()</code>, so a thread that TestNG reuses doesn't receive a dead driver.</li>
+<li><code>BaseTest</code>: <code>@BeforeMethod</code> reads the <code>browser</code> parameter from <code>testng.xml</code> (<code>@Optional("chrome")</code> is the default when it's missing), starts the driver and opens the base URL. <code>@AfterMethod(alwaysRun = true)</code> quits even when the test failed.</li>
+</ol></div>
+<div><b>Say this</b><p>"ThreadLocal is what makes parallel execution safe: each thread has its own browser, and I remove it after quitting to avoid leaks."</p></div>
+<div><b>Watch out</b><p>Any other <code>static</code> mutable field (a page object, a SoftAssert) breaks parallel runs the same way.</p></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">// ---------- DriverFactory.java ----------
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -1872,6 +2543,18 @@ public class BaseTest {
   </div></details>
 
   <details class="qa"><summary><span class="q">Read config from a <code>.properties</code> file per environment</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Keep URLs, the browser choice and timeouts outside the code, with one file per environment, so the same tests run on QA or staging just by changing a flag.</p></div>
+<div><b>Selenium</b><ol>
+<li>The <code>static { }</code> block runs once, the first time <code>ConfigReader</code> is used.</li>
+<li>It reads <code>-Denv</code> (default <code>qa</code>) and loads <code>config/qa.properties</code> into a <code>Properties</code> object. try-with-resources closes the file.</li>
+<li><code>get(key)</code> priority: a <code>-Dkey=value</code> system property first, then an environment variable (how CI passes secrets), then the file.</li>
+</ol></div>
+<div><b>Playwright</b><p>The config reads <code>ENV</code>, loads <code>env/.env.qa</code> with <code>dotenv</code> into <code>process.env</code>, and sets <code>baseURL</code>, so tests can call <code>page.goto('/login')</code>.</p></div>
+<div><b>Say this</b><p>"One codebase, many environments: <code>mvn test -Denv=staging</code>. Secrets never live in Git; CI injects them."</p></div>
+<div><b>Watch out</b><p>Fail fast with a clear message when the file is missing; never commit passwords.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">import java.io.FileInputStream;
 import java.io.IOException;
@@ -1925,6 +2608,19 @@ export default defineConfig({
   </div></details>
 
   <details class="qa"><summary><span class="q">Data-driven test: read Excel with Apache POI into a <code>@DataProvider</code></span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Run the same test once for each row of an Excel sheet. Adding a test case means adding a row, not code.</p></div>
+<div><b>Selenium</b><ol>
+<li>try-with-resources opens the file stream and the workbook, and closes both automatically.</li>
+<li><code>getLastRowNum()</code> is the <b>index</b> of the last row. Row 0 is the header, so it equals the number of data rows.</li>
+<li><code>getLastCellNum()</code> is the number of columns.</li>
+<li><code>DataFormatter</code> returns each cell as text, the way Excel shows it, so <code>1234</code> doesn't become <code>1234.0</code>.</li>
+<li>The <code>Object[rows][cols]</code> array is returned; TestNG calls the test once per row, passing the columns as parameters <b>in order</b> (user, pass, expectedError).</li>
+</ol></div>
+<div><b>Playwright</b><p>Import a JSON array, then <code>for (const u of users)</code> creates one <code>test()</code> per entry. The template literal gives each test a unique title, which Playwright requires.</p></div>
+<div><b>Watch out</b><p>Blank rows (<code>getRow</code> returns null, which the code handles); the number of columns must match the test's parameters; the file can't be open in Excel during the run on Windows.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -1983,6 +2679,19 @@ for (const u of users) {
   </div></details>
 
   <details class="qa"><summary><span class="q">Screenshot on failure with a TestNG listener</span><span class="t hot">Common</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Save a screenshot automatically whenever any test fails, so triage doesn't need a re-run.</p></div>
+<div><b>Selenium</b><ol>
+<li>The class implements <code>ITestListener</code>; TestNG calls <code>onTestFailure(result)</code> on every failure.</li>
+<li>The driver comes from <code>DriverFactory.getDriver()</code>, which is the same thread as the failed test, so it's the right browser in parallel runs.</li>
+<li><code>(TakesScreenshot) driver</code> casts to the screenshot interface; <code>getScreenshotAs(BYTES)</code> returns the image.</li>
+<li>It's saved as <code>target/screenshots/&lt;method&gt;_&lt;timestamp&gt;.png</code>.</li>
+<li>Register the listener with <code>@Listeners</code> or in <code>testng.xml</code>.</li>
+</ol></div>
+<div><b>Playwright</b><p>No code needed: <code>screenshot: 'only-on-failure'</code>, <code>video</code> and <code>trace</code> in the config attach everything to the HTML report.</p></div>
+<div><b>Watch out</b><p><code>onTestFailure</code> runs <b>before</b> <code>@AfterMethod</code> quits the browser, which is why the screenshot works. Don't quit the driver inside the listener.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
@@ -2031,6 +2740,18 @@ export default defineConfig({
   </div></details>
 
   <details class="qa"><summary><span class="q">Retry failed tests automatically (IRetryAnalyzer)</span><span class="t hot">Common</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Re-run a failed test a limited number of times to absorb one-off infrastructure problems.</p></div>
+<div><b>Selenium</b><ol>
+<li>TestNG calls <code>retry(result)</code> after a failure. Returning <code>true</code> means "run it again".</li>
+<li>The <code>count</code> field limits it to <code>MAX_RETRY</code> (2).</li>
+<li><code>RetryTransformer</code> implements <code>IAnnotationTransformer</code>: when TestNG reads each <code>@Test</code>, it attaches the analyzer, so every test gets retries without editing them.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>retries: 2</code> in the config. A test that passes on a retry is reported as <b>flaky</b>, not passed.</p></div>
+<div><b>Say this</b><p>"Retries are a safety net, not a fix. I track every retried test and fix the root cause."</p></div>
+<div><b>Watch out</b><p>Retries can hide real race-condition bugs in the product, so always review the retried tests in the report.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">import org.testng.IAnnotationTransformer;
 import org.testng.IRetryAnalyzer;
@@ -2073,6 +2794,22 @@ export default defineConfig({
   </div></details>
 
   <details class="qa"><summary><span class="q">Explicit wait utilities vs Playwright auto-waiting</span><span class="t hot">Most asked</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Wait for a specific condition instead of a fixed time, so tests are fast when the app is fast and stable when it's slow.</p></div>
+<div><b>Selenium</b><ol>
+<li><code>WebDriverWait</code> checks the condition every 500 ms until it returns a value or the timeout throws a <code>TimeoutException</code>.</li>
+<li><code>visibilityOfElementLocated</code>: in the DOM <b>and</b> displayed. <code>elementToBeClickable</code>: visible <b>and</b> enabled. <code>invisibilityOfElementLocated</code>: for spinners. <code>textToBePresentInElementLocated</code>: for text that loads asynchronously.</li>
+<li><code>FluentWait</code> lets you set the polling interval and the exceptions to ignore while waiting; <code>until(d -&gt; d.findElement(locator))</code> retries until the element is found.</li>
+</ol></div>
+<div><b>Playwright</b><ol>
+<li>Actions wait for the element to be actionable on their own.</li>
+<li><code>expect(...)</code> assertions retry until they pass (5 s by default).</li>
+<li><code>waitForResponse</code> waits for a network call. Create the wait <b>before</b> clicking, otherwise a fast response can arrive before you start listening.</li>
+<li><code>expect.poll</code> retries any function, such as an API status check.</li>
+</ol></div>
+<div><b>Watch out</b><p>Don't mix implicit and explicit waits. Never use <code>Thread.sleep</code> or <code>waitForTimeout</code> as the wait strategy.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.*;
@@ -2124,6 +2861,19 @@ await expect.poll(async () =&gt; (await request.get('/api/orders/42')).status(),
   </div></details>
 
   <details class="qa"><summary><span class="q">Run tests in parallel with <code>testng.xml</code> (groups, parameters, listeners)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Run a Chrome suite and a Firefox suite at the same time, each running 4 test methods in parallel.</p></div>
+<div><b>How it works</b><ol>
+<li><code>&lt;suite parallel="tests" thread-count="2"&gt;</code> runs the two <code>&lt;test&gt;</code> blocks at the same time.</li>
+<li>Each <code>&lt;test parallel="methods" thread-count="4"&gt;</code> runs its methods in 4 threads.</li>
+<li><code>&lt;parameter name="browser"&gt;</code> feeds <code>@Parameters("browser")</code> in <code>BaseTest</code>.</li>
+<li><code>&lt;groups&gt;&lt;include name="smoke"/&gt;</code> runs only tests marked <code>groups = "smoke"</code>.</li>
+<li><code>&lt;packages&gt;</code> picks up every class in the <code>tests</code> package; the listeners apply to the whole suite.</li>
+</ol></div>
+<div><b>Say this</b><p>"Parallelism is configured in XML; ThreadLocal drivers make it safe."</p></div>
+<div><b>Watch out</b><p>2 × 4 = up to 8 browsers at once, so size the machine or grid for it.</p></div>
+</div>
+
 <pre class="code" data-lang="xml"><code class="language-xml">&lt;!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd"&gt;
 &lt;suite name="Regression" parallel="tests" thread-count="2"&gt;
   &lt;listeners&gt;
@@ -2150,6 +2900,17 @@ await expect.poll(async () =&gt; (await request.get('/api/orders/42')).status(),
   <h3 class="sub">Browser interactions</h3>
 
   <details class="qa"><summary><span class="q">Handle dropdowns (native <code>&lt;select&gt;</code> and custom ones)</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Pick options from native <code>&lt;select&gt;</code> dropdowns and from custom (div/li) dropdowns.</p></div>
+<div><b>Selenium</b><ol>
+<li><code>new Select(element)</code> works only on a <code>&lt;select&gt;</code> tag; on anything else it throws <code>UnexpectedTagNameException</code>.</li>
+<li>Pick by visible text, by <code>value</code> attribute or by index; verify with <code>getFirstSelectedOption()</code>.</li>
+<li>Custom dropdowns are just elements: click to open, wait for the option, click it.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>selectOption</code> takes a value, <code>{ label }</code>, or an array for multi-select; <code>toHaveValue</code> checks the result. Custom ones: click the trigger, then <code>getByRole('option', { name })</code>.</p></div>
+<div><b>Say this</b><p>"First I inspect the tag: a <code>&lt;select&gt;</code> gets the Select API; anything else is click-based."</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">Select country = new Select(driver.findElement(By.id("country")));
 country.selectByVisibleText("India");
@@ -2175,6 +2936,22 @@ await page.getByRole('option', { name: 'Hyderabad' }).click();</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Switch between windows / tabs</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Handle a link that opens a new tab, work in it, then come back.</p></div>
+<div><b>Selenium</b><ol>
+<li>Save the current (parent) handle.</li>
+<li>Click the link, then wait until there are 2 windows.</li>
+<li>Loop through <code>getWindowHandles()</code> and switch to the handle that isn't the parent.</li>
+<li>Work in it, <code>close()</code> it, and <b>switch back</b>; otherwise the driver still points at a closed window (<code>NoSuchWindowException</code>).</li>
+</ol></div>
+<div><b>Playwright</b><ol>
+<li>Create <code>waitForEvent('popup')</code> <b>before</b> clicking, but don't await it yet.</li>
+<li>Click, then <code>await</code> the promise to get the new <code>Page</code>.</li>
+<li>Both pages stay usable at the same time, with no switching.</li>
+</ol></div>
+<div><b>Say this</b><p>"Selenium has one active window at a time; Playwright gives every tab its own Page object."</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">String parent = driver.getWindowHandle();
 driver.findElement(By.linkText("Terms")).click();
@@ -2207,6 +2984,17 @@ const pages = page.context().pages();</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Work inside an iframe</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Use elements inside an iframe; payment widgets and editors are the usual case.</p></div>
+<div><b>Selenium</b><ol>
+<li><code>frameToBeAvailableAndSwitchToIt</code> waits for the frame and switches into it.</li>
+<li>From now on, every <code>findElement</code> searches <b>inside</b> the frame only.</li>
+<li><code>parentFrame()</code> goes up one level; <code>defaultContent()</code> goes back to the main page.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>page.frameLocator('#paymentFrame')</code> returns a locator scoped to that frame; there's no switching. Chain <code>frameLocator</code> calls for nested frames.</p></div>
+<div><b>Watch out</b><p>Forgetting <code>defaultContent()</code> is the classic cause of "NoSuchElement on an element that's clearly on the page".</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">// Wait for the frame and switch into it in one step
 new WebDriverWait(driver, Duration.ofSeconds(10))
@@ -2230,6 +3018,13 @@ await page.frameLocator('#outer').frameLocator('#inner')
   </div></details>
 
   <details class="qa"><summary><span class="q">Handle JavaScript alerts, confirms and prompts</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Accept or dismiss native JavaScript <code>alert</code>, <code>confirm</code> and <code>prompt</code> dialogs.</p></div>
+<div><b>Selenium</b><p>The click triggers the alert → <code>alertIsPresent()</code> waits and returns an <code>Alert</code> → <code>getText()</code>, then <code>accept()</code>, <code>dismiss()</code> or <code>sendKeys()</code>.</p></div>
+<div><b>Playwright</b><p>Register <code>page.once('dialog', ...)</code> <b>before</b> the click. The handler saves the message and accepts; the assertion runs after the click. A dialog without a handler is dismissed automatically.</p></div>
+<div><b>Watch out</b><p>An HTML modal (a styled <code>div</code> popup) is <b>not</b> an alert. Use normal locators for it.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">driver.findElement(By.id("delete")).click();
 Alert alert = new WebDriverWait(driver, Duration.ofSeconds(5))
@@ -2250,6 +3045,18 @@ expect(message).toContain('Are you sure');</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Dynamic web table: read a cell for a given row, click a button in that row</span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Find the right row by its content, not its position, because rows move when data changes.</p></div>
+<div><b>Selenium</b><ol>
+<li><code>//tr[td[normalize-space()='Ravi']]</code> reads as "the <code>tr</code> that has a <code>td</code> whose text is Ravi".</li>
+<li><code>/td[3]</code> is the third cell of that row (the salary). <code>//button[...]</code> searches inside that row.</li>
+<li>Reading all rows: <code>findElements</code> on rows, then on <code>td</code>s within each row.</li>
+<li>Max salary: strip everything except digits with <code>replaceAll("[^0-9]", "")</code>, then <code>parseInt</code> and keep the maximum.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>getByRole('row').filter({ hasText: 'Ravi' })</code> narrows to the row, and locators chained from it search only inside it. <code>rows.all()</code> returns one locator per row; <code>allInnerTexts()</code> reads a whole column in one call.</p></div>
+<div><b>Watch out</b><p>The header row uses <code>th</code>, not <code>td</code>; paginated tables need a loop over pages; extra spaces in cells (use <code>normalize-space</code>).</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">// Table columns: Name | Dept | Salary | Action
 // 1) Salary of "Ravi": find the row that has a cell 'Ravi', then its 3rd cell
@@ -2293,6 +3100,13 @@ console.log('Max salary:', Math.max(...salaries));</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Mouse and keyboard actions: hover, right-click, double-click, drag and drop</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Perform gestures other than a simple click: hover, right-click, double-click, drag, keyboard shortcuts.</p></div>
+<div><b>Selenium</b><p><code>Actions</code> builds a chain of steps, and <b>nothing happens until <code>perform()</code></b>. <code>moveToElement</code> = hover; <code>contextClick</code> = right-click; <code>dragAndDrop</code>, or <code>clickAndHold → moveToElement → release</code> when that doesn't work; <code>keyDown(CONTROL)</code> / <code>keyUp</code> hold modifier keys.</p></div>
+<div><b>Playwright</b><p>One method per gesture: <code>hover()</code>, <code>click({ button: 'right' })</code>, <code>dblclick()</code>, <code>dragTo()</code>, <code>keyboard.press('Control+A')</code>.</p></div>
+<div><b>Watch out</b><p>Forgetting <code>.perform()</code> is the most common Actions bug. HTML5 drag-and-drop sometimes needs a JavaScript workaround in Selenium.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">Actions actions = new Actions(driver);
 actions.moveToElement(menu).perform();                     // hover
@@ -2313,6 +3127,19 @@ await page.getByLabel('Search').press('Enter');</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">JavaScriptExecutor: scroll, click, read values</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Run JavaScript inside the page for things WebDriver can't do directly.</p></div>
+<div><b>Selenium</b><ol>
+<li>Cast the driver to <code>JavascriptExecutor</code>.</li>
+<li>In the script, <code>arguments[0]</code> is the first extra parameter you pass (here, the WebElement).</li>
+<li><code>scrollIntoView({block: 'center'})</code> centres the element, out from under sticky headers.</li>
+<li><code>return ...</code> values come back as Java objects, so cast them (<code>(String)</code>, <code>(Long)</code>).</li>
+<li>Setting <code>value</code> directly works for read-only date pickers.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>page.evaluate(fn)</code> runs a function in the browser; <code>locator.evaluate((el, arg) =&gt; ...)</code> receives the element first.</p></div>
+<div><b>Watch out</b><p>A JS click works even on hidden or disabled elements, which can give false passes. Setting <code>value</code> may not fire the <code>change</code> event the app listens for.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">JavascriptExecutor js = (JavascriptExecutor) driver;
 WebElement terms = driver.findElement(By.id("terms"));
@@ -2331,6 +3158,17 @@ await page.locator('#date').evaluate((el, v) =&gt; { (el as HTMLInputElement).va
   </div></details>
 
   <details class="qa"><summary><span class="q">File upload and download</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Upload a file, and check a downloaded file, without ever touching the operating system's file dialog.</p></div>
+<div><b>Selenium</b><ol>
+<li>Upload: <code>sendKeys(absolutePath)</code> on the <code>&lt;input type="file"&gt;</code>. The browser receives the path directly, so no dialog opens.</li>
+<li>On a remote grid, <code>LocalFileDetector</code> copies the file from your machine to the grid node.</li>
+<li>Download: Chrome preferences set the download folder and turn off the "Save as" prompt; then poll that folder until the file appears.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>setInputFiles</code> on the input; the <code>filechooser</code> event when there is no input; the <code>download</code> event gives an object with <code>suggestedFilename()</code> and <code>saveAs()</code>.</p></div>
+<div><b>Watch out</b><p>Chrome writes <code>.crdownload</code> files while downloading, so wait until the final file exists, then verify its <b>content</b>, not just that it exists.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">// Upload: send the absolute path to &lt;input type="file"&gt;
 driver.findElement(By.cssSelector("input[type='file']"))
@@ -2361,6 +3199,18 @@ await download.saveAs('downloads/' + download.suggestedFilename());</code></pre>
   </div></details>
 
   <details class="qa"><summary><span class="q">Find broken links on a page</span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Find links that lead to errors (404, 500) without clicking each one.</p></div>
+<div><b>Selenium</b><ol>
+<li>Collect every <code>&lt;a&gt;</code> and read its <code>href</code>.</li>
+<li>Skip empty, <code>mailto:</code> and <code>javascript:</code> links.</li>
+<li>Open an <code>HttpURLConnection</code> with method <code>HEAD</code> (headers only, which is fast).</li>
+<li>Response code ≥ 400 means broken; exceptions mean the host is unreachable.</li>
+</ol></div>
+<div><b>Playwright</b><p><code>evaluateAll</code> collects every href in one call; a <code>Set</code> removes duplicates; <code>request.head(url)</code> returns the status; the test asserts the broken list is empty and prints it as the failure message.</p></div>
+<div><b>Watch out</b><p>Some servers reject HEAD (405), so retry those with GET. External sites can be slow or flaky, so report them separately from internal links.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">import java.net.HttpURLConnection;
 import java.net.URI;
@@ -2395,6 +3245,12 @@ for (WebElement link : links) {
   </div></details>
 
   <details class="qa"><summary><span class="q">Shadow DOM elements</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Reach elements inside web components, which hide their DOM from normal searches.</p></div>
+<div><b>How it works</b><p><b>Selenium 4:</b> <code>getShadowRoot()</code> returns a search context for the hidden tree; search inside it with CSS selectors (XPath doesn't work inside shadow roots). <b>Playwright:</b> CSS, role and text locators go through open shadow roots automatically.</p></div>
+<div><b>Watch out</b><p>Closed shadow roots can't be reached by either tool. Nested components need <code>getShadowRoot()</code> at each level in Selenium.</p></div>
+</div>
+
     <div class="codetabs">
 <pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">// Selenium 4: get the shadow root, then search inside it (CSS selectors only, no XPath)
 SearchContext shadow = driver.findElement(By.cssSelector("my-app")).getShadowRoot();
@@ -2408,6 +3264,19 @@ await page.getByRole('textbox', { name: 'Search' }).fill('laptop');</code></pre>
   <h3 class="sub">Playwright-only power moves</h3>
 
   <details class="qa"><summary><span class="q">Mock or modify an API response with <code>page.route()</code></span><span class="t hot">Very common</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Control what the backend "returns" to the page, so you can test UI states that are hard to produce with real data.</p></div>
+<div><b>How it works</b><ol>
+<li><code>page.route('**/api/orders*', handler)</code> intercepts every request whose URL matches (<code>**</code> matches any host and path).</li>
+<li><code>route.fulfill({ status, body })</code> answers immediately with your fake response; the real server is never called.</li>
+<li>Status 500 shows how the UI handles server errors.</li>
+<li><code>route.fetch()</code> calls the real server; you change one field in its JSON and <code>fulfill</code> with the modified copy.</li>
+<li><code>route.abort()</code> blocks a request, for example images or analytics, to speed tests up.</li>
+</ol></div>
+<div><b>Say this</b><p>"I mock to reach edge states and to isolate UI tests from unstable services, and I keep a few unmocked end-to-end tests for real integration."</p></div>
+<div><b>Watch out</b><p>Register the route <b>before</b> <code>page.goto</code>. Mocks can drift from the real API, which is where contract tests help.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">import { test, expect } from '@playwright/test';
 
 test('shows empty state when there are no orders', async ({ page }) =&gt; {
@@ -2440,6 +3309,16 @@ test('upgrade the plan in a real response', async ({ page }) =&gt; {
   </div></details>
 
   <details class="qa"><summary><span class="q">Log in once and reuse the session (<code>storageState</code> + setup project)</span><span class="t hot">Very common</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Log in once per run, not once per test, which saves time and removes a common flaky step.</p></div>
+<div><b>How it works</b><ol>
+<li><code>auth.setup.ts</code> logs in through the UI, waits for the dashboard, and saves cookies and localStorage with <code>storageState({ path })</code>.</li>
+<li>In the config, the <code>setup</code> project matches <code>*.setup.ts</code> files.</li>
+<li>The <code>chromium</code> project has <code>dependencies: ['setup']</code>, so setup always runs first, and <code>storageState: 'playwright/.auth/user.json'</code> loads the saved session into every new browser context, so tests start logged in.</li>
+</ol></div>
+<div><b>Watch out</b><p>Add the auth folder to <code>.gitignore</code>. Tests of the login screen itself must start logged out: <code>test.use({ storageState: { cookies: [], origins: [] } })</code>.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">// ---------- tests/auth.setup.ts ----------
 import { test as setup, expect } from '@playwright/test';
 
@@ -2471,6 +3350,18 @@ export default defineConfig({
   </div></details>
 
   <details class="qa"><summary><span class="q">Create custom fixtures for page objects (test- and worker-scoped)</span><span class="t hot">Senior must-know</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Hand tests ready-made page objects and shared resources, so a test only describes behaviour.</p></div>
+<div><b>How it works</b><ol>
+<li><code>base.extend&lt;PageFixtures, WorkerFixtures&gt;</code> adds new fixtures; the two type parameters describe test-scoped and worker-scoped fixtures.</li>
+<li>Each fixture is an async function that receives other fixtures (<code>{ page }</code>) and a <code>use</code> function.</li>
+<li>Code <b>before</b> <code>await use(value)</code> is setup; the test runs during <code>use</code>; code <b>after</b> it is teardown, and it runs even if the test failed.</li>
+<li><code>{ scope: 'worker' }</code> creates the value once per worker process, e.g. one API token shared by many tests.</li>
+<li>Tests import <code>test</code> from <code>fixtures.ts</code> and simply destructure what they need: <code>async ({ cartPage }) =&gt; …</code>.</li>
+</ol></div>
+<div><b>Watch out</b><p>Import <code>test</code> from your fixtures file, not from <code>@playwright/test</code>, or the custom fixtures won't exist.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">// ---------- fixtures.ts ----------
 import { test as base, expect } from '@playwright/test';
 import { LoginPage } from './pages/LoginPage';
@@ -2509,6 +3400,17 @@ test('add to cart', async ({ cartPage }) =&gt; {
   </div></details>
 
   <details class="qa"><summary><span class="q">Combine API and UI in one test (create data by API, verify in UI)</span><span class="t hot">Common</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Goal</b><p>Use the API for fast, reliable setup and cleanup, and the UI only for the behaviour you're actually testing.</p></div>
+<div><b>How it works</b><ol>
+<li><code>request.post</code> creates the order, with a JSON <code>data</code> body and an auth header.</li>
+<li>Assert <code>201</code>, then read <code>id</code> from the response JSON.</li>
+<li>Open that order's page in the browser and assert what the user sees.</li>
+<li><code>request.delete</code> removes the test data.</li>
+</ol></div>
+<div><b>Watch out</b><p>If an assertion fails, the delete line never runs. Put cleanup in a fixture teardown or <code>afterEach</code> so it always happens.</p></div>
+</div>
+
 <pre class="code" data-lang="typescript"><code class="language-typescript">import { test, expect } from '@playwright/test';
 
 test('order created via API shows up in the UI', async ({ page, request }) =&gt; {
@@ -3759,6 +4661,21 @@ public final class ConfigManager {
   <h3 class="sub">Predict the output</h3>
 
   <details class="qa"><summary><span class="q">10 output questions Capgemini written tests like</span><span class="t hot">Written round</span></summary><div class="a">
+<div class="explain">
+<div><b>Why each answer</b><ol>
+<li><b>Integer cache</b>: autoboxing calls <code>Integer.valueOf()</code>, which returns the <b>same cached object</b> for −128…127. <code>==</code> compares references, so 127 → true and 128 → two different objects → false. Always use <code>equals()</code>.</li>
+<li><b>1 + 2 + "3" + 4 + 5</b>: evaluated left to right. 1 + 2 = 3 (numbers); 3 + "3" = "33" (now a String); after that every <code>+</code> is concatenation → "3345".</li>
+<li><b>Division</b>: int ÷ int drops the decimals (10/3 = 3; % gives the remainder 1). With a double, 10/3.0 = 3.3333333333333335 (binary floating point). <code>'a' + 1</code>: the char becomes its code 97 → 98; casting back to char gives 'b'.</li>
+<li><b>Immutability</b>: <code>toUpperCase()</code> returns a <b>new</b> String that nobody stores; <code>s</code> still points to "abc". The fix is <code>s = s.toUpperCase();</code></li>
+<li><b>i++ + ++i</b>: <code>i++</code> gives 5, then i becomes 6; <code>++i</code> makes it 7 and gives 7; 5 + 7 = 12 is stored in i.</li>
+<li><b>finally + return</b>: the value 1 is ready to return, <code>finally</code> runs (prints), then the method returns 1. A <code>return</code> inside <code>finally</code> would override it (bad practice).</li>
+<li><b>Static method hiding</b>: static methods belong to the class, and the call is decided at compile time by the <b>reference</b> type (Parent) → "Parent".</li>
+<li><b>print(null)</b>: <code>null</code> fits both <code>Object</code> and <code>String</code>; Java picks the <b>most specific</b> type, String. With two unrelated overloads (String and Integer) it would be ambiguous → compile error.</li>
+<li><b>ConcurrentModificationException</b>: for-each uses an Iterator; <code>list.remove()</code> changes the list behind its back, and the next <code>next()</code> detects it and throws.</li>
+<li><b>Defaults</b>: array slots get default values (int → 0, objects → null, boolean → false). Local variables get no defaults and must be initialised before use.</li>
+</ol></div>
+</div>
+
 <pre class="code" data-lang="java"><code class="language-java">// 1. Integer cache
 Integer a = 127, b = 127, c = 128, d = 128;
 System.out.println(a == b);              // true  (cached -128..127)
@@ -4314,6 +5231,17 @@ e2e/
   <h3 class="sub">BDD with Cucumber</h3>
 
   <details class="qa"><summary><span class="q">Explain Cucumber BDD: feature files, step definitions, hooks, tags, Scenario Outline, runner</span><span class="t hot">Job 1</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>How the pieces connect</b><ol>
+<li>The <b>feature file</b> describes behaviour in Gherkin. Tags (<code>@login @smoke</code>) let you select it; <code>Background</code> runs before every scenario.</li>
+<li><code>Scenario Outline</code> runs once per row of <code>Examples</code>, replacing <code>&lt;username&gt;</code> and the other placeholders with each row's values.</li>
+<li>When Cucumber runs a step, it finds the step-definition method whose annotation matches the text. <code>{string}</code> captures the quoted value and passes it as a method parameter.</li>
+<li><code>TestContext</code> holds the driver and shared data. PicoContainer creates one per scenario and injects it into every step class and the hooks through their constructors.</li>
+<li><code>@Before</code> / <code>@After</code> hooks run around each scenario; <code>scenario.attach()</code> adds a screenshot to the report when it failed.</li>
+<li>The runner: <code>@CucumberOptions</code> sets the feature folder, the <code>glue</code> packages, the tag filter and the report plugins. Extending <code>AbstractTestNGCucumberTests</code> runs scenarios as TestNG tests, and overriding <code>scenarios()</code> with <code>parallel = true</code> runs them in parallel.</li>
+</ol></div>
+</div>
+
 <pre class="code" data-lang="gherkin"><code class="language-gherkin">@login @smoke
 Feature: Login
   As a registered user I want to log in so that I can see my dashboard
@@ -4498,6 +5426,19 @@ git reset --soft HEAD~1                        # undo last commit, keep changes 
   <h3 class="sub">CI/CD</h3>
 
   <details class="qa"><summary><span class="q">Write a Jenkins pipeline (Jenkinsfile) for your test suite</span><span class="t hot">Both jobs</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Block by block</b><ul>
+<li><code>pipeline { }</code>: a <b>declarative</b> pipeline (structured, the recommended style).</li>
+<li><code>agent { label 'linux-docker' }</code>: run on a Jenkins machine that has that label.</li>
+<li><code>parameters</code>: inputs shown on "Build with Parameters" (environment, tags).</li>
+<li><code>triggers { cron('H 1 * * 1-5') }</code>: about 1 AM, Monday to Friday (<code>H</code> spreads jobs so they don't all start at once).</li>
+<li><code>options</code>: <code>timeout</code> kills a hung build; <code>buildDiscarder</code> keeps the last 30 builds.</li>
+<li><code>environment { API_TOKEN = credentials('qa-api-token') }</code>: injects a secret from the Jenkins credential store as an environment variable, masked in logs.</li>
+<li><code>stages</code>: checkout the code → API tests → UI tests, each a shell step running Maven with the right suite file and environment.</li>
+<li><code>post { always { junit ... } }</code>: publishes results (Jenkins shows trend graphs) and archives screenshots, even when tests fail. <code>failure</code> is where you send the notification.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="groovy"><code class="language-groovy">pipeline {
     agent { label 'linux-docker' }
 
@@ -4546,6 +5487,16 @@ git reset --soft HEAD~1                        # undo last commit, keep changes 
   </div></details>
 
   <details class="qa"><summary><span class="q">Write a GitHub Actions workflow for Playwright with sharding</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Block by block</b><ul>
+<li><code>on:</code> triggers: every pull request, pushes to <code>main</code>, a nightly <code>cron</code> (in UTC), and a manual run button (<code>workflow_dispatch</code>).</li>
+<li><code>jobs.test</code> runs on a fresh Ubuntu machine. The <code>matrix</code> with <code>shardIndex: [1, 2, 3, 4]</code> starts <b>4 copies of the job in parallel</b>; <code>fail-fast: false</code> lets the other shards finish if one fails.</li>
+<li>Steps: check out the code → install Node with an npm cache → <code>npm ci</code> → install the browsers and OS libraries → run this shard's quarter of the tests with the <code>blob</code> reporter (secrets and variables come in through <code>env</code>).</li>
+<li><code>upload-artifact</code> with <code>if: !cancelled()</code> saves each shard's report even when tests failed.</li>
+<li><code>merge-report</code> has <code>needs: test</code>, so it waits for all shards, downloads their blob reports into one folder, merges them into a single HTML report and uploads it.</li>
+</ul></div>
+</div>
+
 <pre class="code" data-lang="yaml"><code class="language-yaml">name: Playwright tests
 on:
   pull_request:
@@ -4716,8 +5667,8 @@ rp.launch=nightly_ui</code></pre>
 <!-- ===================== 12 SCENARIOS ===================== -->
 <section class="sec" id="scenarios" data-short="Scenario questions">
   <div class="eyebrow">Section 12 · Technical round 2 / Managerial</div>
-  <h2>Scenario and senior-level questions</h2>
-  <p class="lead">For a 7–12 year SDET, the second round is mostly "what would you do if…". Structure your answers: <b>situation → what you did → result (with a number)</b>. Put your own project details into the sample answers below; real examples beat textbook ones.</p>
+  <h2>Real-time scenario questions</h2>
+  <p class="lead">"What would you do if…" questions come up in every round for experienced SDETs, and they make up most of the second round. This section has about 50 real-time scenarios, grouped as UI automation, Playwright, API, framework/CI, process, and senior strategy, with answers and code. Structure your answers: <b>situation → what you did → result (with a number)</b>. Put your own project details into the sample answers below; real examples beat textbook ones.</p>
   <div class="sec-tools">
     <button class="chip-btn" type="button" data-open-all>Open all</button>
     <button class="chip-btn" type="button" data-close-all>Close all</button>
@@ -4732,6 +5683,512 @@ rp.launch=nightly_ui</code></pre>
     </ol>
     <p>With those three, written in STAR form with numbers, you can answer most behavioural questions.</p>
   </div>
+
+
+  <h3 class="sub">UI automation scenarios <small>Selenium &amp; Playwright</small></h3>
+
+  <details class="qa"><summary><span class="q">An element appears after a random delay (2–20 seconds). How do you handle it?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li>Never use a fixed sleep: 20 s is wasted on fast runs, and it still fails on a 21 s day.</li>
+      <li>Use a <b>condition-based wait</b> with a timeout above the worst realistic case. It returns the moment the element is ready.</li>
+      <li>Wait for the right condition: <i>visible</i> to read it, <i>clickable</i> to click it.</li>
+      <li>If an API call triggers it, wait for that response instead. If a background job triggers it, poll the API.</li>
+    </ul>
+    <div class="codetabs">
+<pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">WebElement report = new WebDriverWait(driver, Duration.ofSeconds(30))
+        .until(ExpectedConditions.visibilityOfElementLocated(By.id("report-ready")));
+
+// Custom polling + ignore exceptions while waiting
+Wait&lt;WebDriver&gt; wait = new FluentWait&lt;&gt;(driver)
+        .withTimeout(Duration.ofSeconds(30))
+        .pollingEvery(Duration.ofMillis(500))
+        .ignoring(NoSuchElementException.class);
+wait.until(d -&gt; d.findElement(By.id("report-ready")).isDisplayed());</code></pre>
+<pre class="code" data-lang="typescript" data-label="Playwright · TS"><code class="language-typescript">// Actions already auto-wait; for a long delay raise the timeout on this assertion only
+await expect(page.getByTestId('report-ready')).toBeVisible({ timeout: 30_000 });</code></pre>
+    </div>
+    <p class="say">I wait for the exact condition with a timeout above the worst case. It returns as soon as the element is ready, so fast runs stay fast. If the delay comes from a backend job, I poll the job's API instead of the UI.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The element's id changes on every page load (e.g. <code>btn_48213</code>). How do you locate it?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ol>
+      <li>Use the <b>stable part</b> of the id: <code>//button[starts-with(@id,'btn_')]</code> or CSS <code>button[id^='btn_']</code>.</li>
+      <li>Use <b>another attribute</b> that doesn't change: <code>name</code>, <code>data-testid</code>, <code>aria-label</code>, <code>type</code>.</li>
+      <li>Use the <b>visible text</b>: <code>//button[normalize-space()='Submit']</code>.</li>
+      <li>Locate it <b>relative to a stable neighbour</b> with axes: <code>//label[text()='Email']/following-sibling::input</code>.</li>
+      <li>Playwright: <code>getByRole('button', { name: 'Submit' })</code> ignores ids completely.</li>
+      <li>Long-term fix: ask the developers to add a <code>data-testid</code>.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A click works manually but fails in automation with ElementClickInterceptedException</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Read the exception message.</b> Selenium says <i>"Other element would receive the click: &lt;div class='loader'&gt;"</i>, which tells you exactly what's on top.</li>
+      <li>Usual culprits: a loading overlay, a cookie banner, a sticky header, a toast, or an animation still moving.</li>
+      <li>Fix the cause: wait until the overlay is invisible, close the banner once in setup, scroll the element to the centre, wait for it to be clickable.</li>
+      <li>Playwright logs "element intercepts pointer events" and keeps retrying until the overlay goes away.</li>
+    </ul>
+<pre class="code" data-lang="java"><code class="language-java">WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".loader")));
+WebElement save = driver.findElement(By.id("save"));
+((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'})", save);
+wait.until(ExpectedConditions.elementToBeClickable(save)).click();</code></pre>
+    <p>Use a JavaScript click only as a last resort, and say why: it hides a real problem a user would also hit.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A test passes when run alone but fails in the full suite. Why, and how do you fix it?</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>Something is <b>shared</b> between tests. Typical causes:</p>
+    <ul>
+      <li>Test order dependency: it relies on data another test created, or another test deletes "its" data.</li>
+      <li>Shared login session or cookies left over from a previous test.</li>
+      <li>A <code>static</code> WebDriver or page object shared between parallel threads.</li>
+      <li>Two parallel tests editing the same record or using the same user.</li>
+    </ul>
+    <p><b>Debug:</b> run the suite with parallelism off, then in a different order. If the result changes, it's a dependency. <b>Fix:</b> each test creates its own data (through APIs) and cleans up, a fresh browser or context per test, no static mutable state, and unique users per thread or worker.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify that a table column is sorted after clicking its header</span><span class="t hot">Common live task</span></summary><div class="a">
+    <p>Read the column's values, convert them to the right type (numbers, dates), make a sorted copy, and compare. Comparing text "as is" sorts "100" before "9", so convert first.</p>
+    <div class="codetabs">
+<pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">driver.findElement(By.xpath("//th[normalize-space()='Price']")).click();
+
+List&lt;Double&gt; prices = driver.findElements(By.cssSelector("#products tbody td:nth-child(3)"))
+        .stream()
+        .map(td -&gt; Double.parseDouble(td.getText().replaceAll("[^0-9.]", "")))   // "₹1,299.00" -&gt; 1299.0
+        .collect(Collectors.toList());
+
+List&lt;Double&gt; expected = new ArrayList&lt;&gt;(prices);
+Collections.sort(expected);                         // ascending copy
+Assert.assertEquals(prices, expected, "Prices should be sorted ascending");</code></pre>
+<pre class="code" data-lang="typescript" data-label="Playwright · TS"><code class="language-typescript">await page.getByRole('columnheader', { name: 'Price' }).click();
+
+const prices = (await page.locator('#products tbody td:nth-child(3)').allInnerTexts())
+  .map(t =&gt; Number(t.replace(/[^0-9.]/g, '')));
+const expected = [...prices].sort((a, b) =&gt; a - b);
+expect(prices).toEqual(expected);</code></pre>
+    </div>
+    <p>Follow-up: check descending after a second click, and check that the sorting covers all pages, not just the first one.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Infinite scroll / lazy loading: find an item that isn't loaded yet</span><span class="t med">Medium</span></summary><div class="a">
+    <p>Loop: is the item there? If not, scroll the last loaded item into view, wait for the count to grow, and check again. Stop when the item appears, when nothing new loads, or after a maximum number of scrolls, so it can't loop forever.</p>
+<pre class="code" data-lang="typescript"><code class="language-typescript">const items = page.locator('.feed-item');
+const target = items.filter({ hasText: 'Order #1042' });
+
+for (let i = 0; i &lt; 30 &amp;&amp; (await target.count()) === 0; i++) {
+  const before = await items.count();
+  await items.last().scrollIntoViewIfNeeded();                 // triggers the next page
+  await expect.poll(() =&gt; items.count(), { timeout: 5_000 })
+    .toBeGreaterThan(before).catch(() =&gt; {});                  // nothing new = end of list
+  if ((await items.count()) === before) break;
+}
+await expect(target).toBeVisible();</code></pre>
+    <p>In Selenium it's the same loop with <code>scrollIntoView</code> through JavaScript and a wait on <code>findElements(...).size()</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A toast message disappears after 2 seconds. How do you verify its text?</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Assert <b>immediately</b> after the action, with nothing slow in between.</li>
+      <li>Selenium: wait for visibility, then read <code>getText()</code> right away in the same line.</li>
+      <li>Playwright: <code>await expect(toast).toHaveText(...)</code> polls fast, so it catches it.</li>
+      <li>If it's still too fast, assert on the API response that triggered it as well, or ask for a longer duration in the test environment.</li>
+    </ul>
+<pre class="code" data-lang="java"><code class="language-java">driver.findElement(By.id("save")).click();
+String msg = new WebDriverWait(driver, Duration.ofSeconds(5))
+        .until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".toast"))).getText();
+Assert.assertEquals(msg, "Saved successfully");</code></pre>
+<pre class="code" data-lang="typescript"><code class="language-typescript">await page.getByRole('button', { name: 'Save' }).click();
+await expect(page.getByRole('status')).toHaveText('Saved successfully');</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you select a date in a date picker?</span><span class="t hot">Common</span></summary><div class="a">
+    <ol>
+      <li><b>Type it</b>, if the input accepts typing. This is fastest and most stable: <code>fill('05/12/2026')</code> or <code>sendKeys</code>.</li>
+      <li>Otherwise <b>navigate the calendar</b>: click "next month" until the header shows the target month and year, then click the day, ideally by its <code>aria-label</code> (for example "5 December 2026").</li>
+      <li>Last resort: set the value with JavaScript <b>and</b> fire the <code>input</code> and <code>change</code> events so the app notices.</li>
+    </ol>
+<pre class="code" data-lang="typescript"><code class="language-typescript">const target = 'December 2026';
+await page.getByLabel('Travel date').click();
+while (!(await page.locator('.calendar-header').innerText()).includes(target)) {
+  await page.getByRole('button', { name: 'Next month' }).click();
+}
+await page.getByRole('gridcell', { name: '5', exact: true }).click();
+await expect(page.getByLabel('Travel date')).toHaveValue('05/12/2026');</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Auto-suggest dropdown: type "Hyd" and pick "Hyderabad"</span><span class="t hot">Very common</span></summary><div class="a">
+    <ol>
+      <li>Type the text so the key events fire.</li>
+      <li>Wait for the suggestion list.</li>
+      <li>Click the option whose text matches. Never click by position, because suggestions change order.</li>
+      <li>Verify that the input now holds the selected value.</li>
+    </ol>
+    <div class="codetabs">
+<pre class="code" data-lang="java" data-label="Selenium · Java"><code class="language-java">WebElement city = driver.findElement(By.id("city"));
+city.sendKeys("Hyd");
+List&lt;WebElement&gt; options = new WebDriverWait(driver, Duration.ofSeconds(10))
+        .until(ExpectedConditions.visibilityOfAllElementsLocatedBy(By.cssSelector("ul.suggestions li")));
+for (WebElement option : options) {
+    if (option.getText().trim().equalsIgnoreCase("Hyderabad")) {
+        option.click();
+        break;
+    }
+}
+Assert.assertEquals(city.getAttribute("value"), "Hyderabad");</code></pre>
+<pre class="code" data-lang="typescript" data-label="Playwright · TS"><code class="language-typescript">const city = page.getByLabel('City');
+await city.pressSequentially('Hyd', { delay: 100 });   // real key presses, like a user
+await page.getByRole('option', { name: 'Hyderabad', exact: true }).click();
+await expect(city).toHaveValue('Hyderabad');</code></pre>
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you verify that an element is NOT present, or has disappeared?</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Selenium:</b> <code>invisibilityOfElementLocated(by)</code> returns true when the element is hidden <b>or</b> not in the DOM. For "never there", use <code>driver.findElements(by).isEmpty()</code>, and set the implicit wait to 0 while checking, or it waits the full timeout.</li>
+      <li>Don't use <code>findElement</code> + <code>catch NoSuchElementException</code> as logic: it's slow and hard to read.</li>
+      <li><b>Playwright:</b> <code>await expect(loc).toBeHidden()</code>, <code>not.toBeVisible()</code> or <code>toHaveCount(0)</code>. They retry until the element is gone.</li>
+    </ul>
+<pre class="code" data-lang="typescript"><code class="language-typescript">await page.getByRole('button', { name: 'Delete' }).click();
+await expect(page.getByRole('row', { name: /Order #1042/ })).toHaveCount(0);</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify the content of a downloaded PDF or Excel report</span><span class="t med">Medium</span></summary><div class="a">
+    <ol>
+      <li>Download the file to a known folder (Chrome preferences in Selenium; the <code>download</code> event in Playwright).</li>
+      <li>Check the file name, extension and that the size is above zero.</li>
+      <li><b>Parse the content</b>: Apache PDFBox for PDF and Apache POI for Excel (Java); <code>pdf-parse</code> or <code>exceljs</code> (Node).</li>
+      <li>Assert key values against what the UI or API showed: totals, row counts, names.</li>
+    </ol>
+<pre class="code" data-lang="java"><code class="language-java">// PDFBox 3.x
+try (PDDocument pdf = Loader.loadPDF(new File("downloads/invoice.pdf"))) {
+    String text = new PDFTextStripper().getText(pdf);
+    Assert.assertTrue(text.contains("Invoice No: INV-1042"));
+    Assert.assertTrue(text.contains("Total: ₹1,299.00"));
+}</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The same tests must run on Chrome, Firefox, Edge and a mobile viewport</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>Selenium:</b> pass the browser as a parameter (<code>testng.xml</code> <code>&lt;parameter&gt;</code> per <code>&lt;test&gt;</code>, or <code>-Dbrowser</code>); <code>DriverFactory</code> creates the matching driver; run on Grid or Selenoid. Mobile: Chrome mobile emulation, or Appium for real devices.</li>
+      <li><b>Playwright:</b> one <b>project</b> per browser or device in the config (<code>devices['Desktop Firefox']</code>, <code>devices['Pixel 7']</code>); run <code>--project=chromium</code> on PRs and all projects nightly.</li>
+      <li>For real Safari or real phones, use a cloud grid (BrowserStack or Sauce Labs) for a small critical subset.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A loading spinner sometimes appears and sometimes doesn't. How do you wait for it?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Selenium <code>invisibilityOfElementLocated</code> returns true straight away when the spinner isn't there, so it's safe either way.</li>
+      <li>Playwright <code>toBeHidden()</code> also passes when the element doesn't exist.</li>
+      <li><b>Better:</b> wait for the <b>end state</b> you need (the table has rows, the button is enabled) rather than for the spinner. A spinner can vanish before the data actually renders.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Tests must run on QA, staging and pre-prod without code changes</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li>One config file per environment (<code>qa.properties</code>, <code>.env.staging</code>), chosen by <code>-Denv=staging</code> or <code>ENV=staging</code>.</li>
+      <li>Base URLs, API URLs and timeouts come from config; secrets come from CI per environment.</li>
+      <li>Environment-specific test data (user accounts, product ids) lives in data files per environment.</li>
+      <li>The CI job has an <code>ENV</code> parameter. See the config card in <a href="#scripts">Section 06</a>.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Playwright scenarios</h3>
+
+  <details class="qa"><summary><span class="q">Test a flow with two users at the same time (chat, approval, multiplayer)</span><span class="t hot">Common</span></summary><div class="a">
+    <p>Create two <b>browser contexts</b> in one test, each with its own login state. They're fully isolated, like two different people on two machines.</p>
+<pre class="code" data-lang="typescript"><code class="language-typescript">test('manager approves an expense submitted by an employee', async ({ browser }) =&gt; {
+  const employee = await (await browser.newContext({ storageState: 'auth/employee.json' })).newPage();
+  const manager  = await (await browser.newContext({ storageState: 'auth/manager.json' })).newPage();
+
+  await employee.goto('/expenses/new');
+  await employee.getByLabel('Amount').fill('1500');
+  await employee.getByRole('button', { name: 'Submit' }).click();
+
+  await manager.goto('/approvals');
+  await manager.getByRole('row', { name: /1,500/ }).getByRole('button', { name: 'Approve' }).click();
+
+  await employee.reload();
+  await expect(employee.getByText('Approved')).toBeVisible();
+});</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The backend API for a new screen isn't ready, but the UI is. How do you start testing?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Agree the <b>API contract</b> first (an OpenAPI/Swagger spec, or sample JSON from the developers).</li>
+      <li>Mock the endpoints with <code>page.route()</code> using responses that follow the contract: the happy path, an empty list, errors, slow responses.</li>
+      <li>When the real API arrives, remove the mocks for the end-to-end tests, keep a few mocked tests for edge states, and add contract tests so mocks and API don't drift apart.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify that an analytics/tracking event is sent with the right data when the user clicks "Play"</span><span class="t med">Medium</span></summary><div class="a">
+<pre class="code" data-lang="typescript"><code class="language-typescript">const eventRequest = page.waitForRequest(req =&gt;
+  req.url().includes('/analytics/collect') &amp;&amp; req.method() === 'POST');
+
+await page.getByRole('button', { name: 'Play' }).click();
+
+const body = (await eventRequest).postDataJSON();
+expect(body).toMatchObject({ event: 'video_play', contentId: 'movie-123', position: 0 });</code></pre>
+    <p>Start waiting <b>before</b> the click, then assert on the request body. The same pattern checks that any API call the UI makes carries the right payload.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify an element's style, e.g. an invalid field turns red</span><span class="t easy">Easy</span></summary><div class="a">
+<pre class="code" data-lang="typescript"><code class="language-typescript">await page.getByRole('button', { name: 'Submit' }).click();
+await expect(page.getByLabel('Email')).toHaveCSS('border-color', 'rgb(220, 38, 38)');
+await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');</code></pre>
+<pre class="code" data-lang="java"><code class="language-java">String color = driver.findElement(By.id("email")).getCssValue("border-color");
+Assert.assertEquals(Color.fromString(color).asHex(), "#dc2626");   // org.openqa.selenium.support.Color</code></pre>
+    <p>Checking <code>aria-invalid</code> as well is better practice: it tests the meaning, not just the colour.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A hover menu closes before you can click the sub-menu item</span><span class="t easy">Easy</span></summary><div class="a">
+<pre class="code" data-lang="java"><code class="language-java">Actions actions = new Actions(driver);
+actions.moveToElement(driver.findElement(By.linkText("Products")))
+       .pause(Duration.ofMillis(300))
+       .moveToElement(driver.findElement(By.linkText("Laptops")))
+       .click()
+       .perform();                                   // one continuous mouse path</code></pre>
+<pre class="code" data-lang="typescript"><code class="language-typescript">await page.getByRole('menuitem', { name: 'Products' }).hover();
+await page.getByRole('menuitem', { name: 'Laptops' }).click();   // Playwright moves straight there</code></pre>
+    <p>The key is one continuous mouse movement. In Selenium, separate <code>perform()</code> calls can move the pointer away and close the menu.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Run only smoke tests on every pull request and the full regression nightly</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Tag</b> the tests: TestNG <code>groups = "smoke"</code>; Playwright <code>{ tag: '@smoke' }</code>; Cucumber <code>@smoke</code>.</li>
+      <li><b>Select</b> them: <code>testng-smoke.xml</code> with <code>&lt;include name="smoke"/&gt;</code>; <code>npx playwright test --grep @smoke</code>; <code>-Dcucumber.filter.tags="@smoke"</code>.</li>
+      <li><b>Wire the pipeline</b>: the PR trigger runs the smoke command; the schedule trigger runs everything. Keep smoke under about 10 minutes.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">API testing scenarios</h3>
+
+  <details class="qa"><summary><span class="q">The API returns 200 but the data is wrong. How do your tests catch that?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li>A status code alone proves very little. Also assert the <b>body values</b> (what you sent comes back; calculated fields are right), the <b>types</b>, and the <b>JSON schema</b> (required fields, no unexpected nulls).</li>
+      <li>Check <b>business rules</b>: the total equals the sum of the items, the discount was applied, the status changed.</li>
+      <li>Check <b>side effects</b>: a follow-up GET shows the change, the DB row was updated, the event was published.</li>
+    </ul>
+<pre class="code" data-lang="java"><code class="language-java">given().spec(Specs.request()).body(order)
+.when().post("/orders")
+.then().statusCode(201)
+    .body("items.size()", equalTo(2))
+    .body("total", equalTo(1798.0f))                                 // 2 x 899
+    .body("status", equalTo("CREATED"))
+    .body(matchesJsonSchemaInClasspath("schemas/order.json"));</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The auth token expires after 10 minutes, but the suite runs for 40</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Never hard-code a token, and don't fetch a new one for every request.</li>
+      <li>A <b>TokenManager</b> caches the token with its expiry time and refreshes it about a minute before expiry. It's <code>synchronized</code>, so parallel threads don't all refresh at once. See the authentication card in Section 10.</li>
+      <li>Optional safety net: a REST Assured filter or Playwright fixture that, on a <code>401</code>, refreshes once and retries the call.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">API B needs an id created by API A (request chaining)</span><span class="t hot">Common</span></summary><div class="a">
+<pre class="code" data-lang="java"><code class="language-java">// 1) create a user, capture its id
+int userId = given().spec(Specs.request()).body(Map.of("name", "Asha"))
+        .when().post("/users")
+        .then().statusCode(201)
+        .extract().path("id");
+
+// 2) use it in the next call
+given().spec(Specs.request())
+        .body(Map.of("userId", userId, "plan", "premium"))
+    .when().post("/subscriptions")
+    .then().statusCode(201)
+        .body("userId", equalTo(userId));
+
+// 3) clean up
+given().spec(Specs.request()).when().delete("/users/" + userId).then().statusCode(204);</code></pre>
+    <p>Keep the chain inside one test (or a setup method) so tests stay independent. Don't pass ids between tests through static variables.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">An API returns 202 Accepted and processes the request in the background</span><span class="t med">Medium</span></summary><div class="a">
+    <ol>
+      <li>Assert <code>202</code> and capture the job id or status URL from the response (or its <code>Location</code> header).</li>
+      <li><b>Poll</b> the status endpoint until it's <code>COMPLETED</code> or <code>FAILED</code>, with a timeout.</li>
+      <li>Then verify the result itself: the report exists and the data is correct.</li>
+      <li>Also test the failure path and the timeout behaviour.</li>
+    </ol>
+<pre class="code" data-lang="java"><code class="language-java">String jobId = given().spec(Specs.request()).post("/reports").then().statusCode(202).extract().path("jobId");
+
+await().atMost(Duration.ofMinutes(2)).pollInterval(Duration.ofSeconds(3)).until(() -&gt;
+        given().spec(Specs.request()).get("/reports/jobs/" + jobId).path("status").equals("COMPLETED"));</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Validate the API response against the database</span><span class="t med">Medium</span></summary><div class="a">
+<pre class="code" data-lang="java"><code class="language-java">String email = given().spec(Specs.request()).get("/users/42").then().statusCode(200).extract().path("email");
+
+try (Connection con = DriverManager.getConnection(dbUrl, dbUser, dbPass);
+     PreparedStatement ps = con.prepareStatement("SELECT email FROM users WHERE id = ?")) {
+    ps.setInt(1, 42);
+    try (ResultSet rs = ps.executeQuery()) {
+        Assert.assertTrue(rs.next(), "User 42 should exist in DB");
+        Assert.assertEquals(rs.getString("email"), email);
+    }
+}</code></pre>
+    <ul>
+      <li>Use a read-only DB account in test environments, and a <code>PreparedStatement</code> (parameters, never string concatenation).</li>
+      <li>Watch for type and format differences: time zones, decimal precision, enums stored as codes.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A third-party service (payment, SMS) isn't available in the test environment</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Service virtualisation:</b> run a WireMock (or MockServer) stub and point the app's configuration at it in test environments.</li>
+      <li>Stub success, failure (declined card), timeouts and slow responses. These are cases you can't easily trigger on the real service.</li>
+      <li>Use the vendor's <b>sandbox</b> for a few real end-to-end checks.</li>
+      <li>Add contract tests so the stub's behaviour stays aligned with the real API.</li>
+    </ul>
+<pre class="code" data-lang="java"><code class="language-java">stubFor(post(urlEqualTo("/payments"))
+        .withRequestBody(matchingJsonPath("$.card", containing("4000000000000002")))
+        .willReturn(aResponse().withStatus(402)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\":\"card_declined\"}")));</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you test pagination of a list API?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>The page size is respected; <code>totalCount</code> / <code>totalPages</code> are right; next/previous links work.</li>
+      <li>The last page has the remainder; a page beyond the end returns empty (or 404, as specified).</li>
+      <li><b>No duplicates and no gaps</b> across pages; sorting is stable from page to page.</li>
+      <li>Invalid input: <code>page=-1</code>, <code>size=0</code>, a huge size (is there a maximum?), non-numeric values → 400.</li>
+    </ul>
+<pre class="code" data-lang="java"><code class="language-java">Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+int page = 1, total = -1;
+while (true) {
+    Response r = given().spec(Specs.request()).queryParam("page", page).queryParam("size", 20).get("/orders");
+    List&lt;Integer&gt; ids = r.path("items.id");
+    if (total &lt; 0) total = r.path("totalCount");
+    if (ids.isEmpty()) break;
+    Assert.assertTrue(ids.size() &lt;= 20);
+    for (Integer id : ids) Assert.assertTrue(seen.add(id), "Duplicate id across pages: " + id);
+    page++;
+}
+Assert.assertEquals(seen.size(), total, "All items should be reachable through pagination");</code></pre>
+  </div></details>
+
+  <h3 class="sub">Framework, CI &amp; environment scenarios</h3>
+
+  <details class="qa"><summary><span class="q">500 tests failed overnight at the same time. What do you do first?</span><span class="t hot">Very common</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li>Don't debug 500 tests. Look for the <b>common cause</b>: are the error messages the same? (ReportPortal's auto-analysis groups similar failures.)</li>
+      <li>Check the usual suspects: the environment is down, or a deployment broke login; test accounts are locked or credentials expired; a certificate expired; the browser auto-updated; the grid or Selenoid is down; a framework commit from yesterday.</li>
+      <li>Open <b>one</b> representative failure's screenshot or trace. It usually shows the cause at once (error page, login screen, blank page).</li>
+      <li>Run the smoke suite or a health check to confirm, fix or escalate, then re-run.</li>
+      <li>Tell the team early: "Nightly failed because QA was down from 01:00; re-running at 09:30."</li>
+    </ol>
+    <p class="say">With hundreds of failures at once, it's never hundreds of bugs. I group the failures by error, check environment health and recent changes, look at one trace, and usually find a single root cause such as an expired test-user password or a broken deployment.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Add parallel execution to an existing framework that only runs serially</span><span class="t hot">Senior must-know</span></summary><div class="a">
+    <ol>
+      <li>Replace <code>static WebDriver</code> with <code>ThreadLocal&lt;WebDriver&gt;</code> (DriverFactory).</li>
+      <li>Create page objects inside each test, not as shared class fields.</li>
+      <li>Make test data unique per test (UUIDs, API-created users), so no two threads touch the same record.</li>
+      <li>Make reporting and logging thread-safe (<code>ThreadLocal&lt;ExtentTest&gt;</code>, per-test log context).</li>
+      <li>Enable <code>parallel="classes"</code> first, then <code>methods</code>; increase <code>thread-count</code> step by step.</li>
+      <li>Run the suite several times in a row to flush out remaining shared state, and make sure the grid has enough capacity.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The Jenkins build fails with SessionNotCreatedException on Monday morning</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Almost always a <b>browser/driver version mismatch</b>: Chrome auto-updated on the agent over the weekend.</li>
+      <li>Short-term: Selenium 4.6+'s <b>Selenium Manager</b> downloads the matching driver automatically (remove hard-coded driver paths), or update the driver.</li>
+      <li>Long-term: run tests in <b>Docker images with pinned browser versions</b> (selenium/node-chrome:&lt;version&gt;, Selenoid images), so browsers only change when you decide. Playwright avoids this by pinning browser builds to each Playwright version.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Two parallel tests use the same user account and break each other</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Best: <b>create a fresh user per test</b> through the API in setup, and delete it in teardown.</li>
+      <li>If users can't be created on the fly, keep a <b>pool</b> of accounts and give each worker or thread its own.</li>
+    </ul>
+<pre class="code" data-lang="typescript"><code class="language-typescript">// Playwright: one account per parallel worker
+import { test as base } from '@playwright/test';
+
+export const test = base.extend&lt;{}, { account: { user: string; pass: string } }&gt;({
+  account: [async ({}, use, workerInfo) =&gt; {
+    await use({ user: `qa_user_${workerInfo.parallelIndex}`, pass: process.env.QA_USER_PASSWORD! });
+  }, { scope: 'worker' }],
+});</code></pre>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Management wants a dashboard of automation results</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>ReportPortal</b> (Job 2 lists it) or Allure with history: launches over time, pass rate, flaky tests, most-failing tests, failure categories.</li>
+      <li>Jenkins test-result trends for each pipeline.</li>
+      <li>A short weekly summary with the numbers that matter to managers: pass rate, run time, escaped defects, automation coverage of critical flows. Every number comes with an action.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A new team member's tests don't follow the framework conventions</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Write the conventions down (a short coding guide with examples), and add a <b>PR checklist</b>.</li>
+      <li>Automate what can be automated: ESLint and <code>eslint-plugin-playwright</code>, or Checkstyle/PMD for Java, and the SonarQube gate.</li>
+      <li>Make the right way the easy way: base classes, fixtures and helpers so that writing a correct test takes less code.</li>
+      <li>Pair with them on the first fixes. Coach; don't just reject the PR.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Read test data from a JSON file (Java) and generate unique data every run</span><span class="t hot">Common live task</span></summary><div class="a">
+<pre class="code" data-lang="java"><code class="language-java">// users.json -&gt; [ { "name": "Asha", "role": "QA" }, ... ]
+public record User(String name, String role) {}
+
+ObjectMapper mapper = new ObjectMapper();                       // Jackson
+List&lt;User&gt; users = mapper.readValue(new File("src/test/resources/testdata/users.json"),
+        new TypeReference&lt;List&lt;User&gt;&gt;() {});
+
+// Unique values every run, so parallel tests never collide
+String email = "qa+" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+String orderRef = "ORD-" + System.currentTimeMillis();
+
+// Realistic fake data (net.datafaker)
+Faker faker = new Faker();
+String fullName = faker.name().fullName();
+String phone = faker.phoneNumber().cellPhone();</code></pre>
+  </div></details>
+
+  <h3 class="sub">Process, release &amp; leadership scenarios</h3>
+
+  <details class="qa"><summary><span class="q">Requirements are unclear in the middle of the sprint</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Ask the PO <b>early</b>, with specific questions and examples ("What should happen if the coupon has expired?"), not just "it's unclear".</li>
+      <li>Write down the agreed answers as acceptance criteria on the story.</li>
+      <li>Automate the stable parts first; hold back on the unclear parts.</li>
+      <li>Raise it as a risk at stand-up if it threatens the sprint, and bring it up in the retrospective so refinement improves.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A developer merges a big change the day before release</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Ask the developer exactly what changed and what it touches, then assess the risk together.</li>
+      <li>Run the full automated regression plus focused manual exploratory testing on the changed area.</li>
+      <li>Tell the PO or release manager clearly what was tested, what wasn't, and the risk. They make the go/no-go call.</li>
+      <li>Afterwards, propose a merge cut-off or feature flags for late changes.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A bug happens only in production and you can't reproduce it in QA</span><span class="t hot">Common</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li>Collect production evidence: logs and traces through the <b>correlation id</b>, the user's browser, device, locale and time zone, the account's data and feature flags, and the exact time.</li>
+      <li>Compare environments: configuration, feature flags, data volume, third-party integrations, caching and CDN, the deployed version.</li>
+      <li>Try to reproduce with production-like data (masked) and the same settings.</li>
+      <li>Once found: fix it, add a regression test at the right level, and add monitoring or alerting so it's caught faster next time.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Your manager asks for 100% test automation. How do you respond?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Agree with the goal behind it (fast, reliable releases) and explain the diminishing returns: the last 20% (rare edge cases, visual judgement, unstable features) costs the most to build and maintain.</li>
+      <li>Propose measurable targets instead: 100% of <b>critical user journeys</b>, about 80% of the regression suite, API coverage for every endpoint, plus exploratory testing for new features.</li>
+      <li>Back it up with numbers: maintenance hours, run time, defects found by automation vs manual testing.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Strategy &amp; senior-judgement scenarios</h3>
 
   <details class="qa"><summary><span class="q">The regression suite takes 6 hours. How do you bring it down?</span><span class="t hot">Very common</span><span class="t senior">Senior</span></summary><div class="a">
     <ol>

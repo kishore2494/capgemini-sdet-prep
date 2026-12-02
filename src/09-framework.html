@@ -110,6 +110,17 @@ e2e/
   <h3 class="sub">BDD with Cucumber</h3>
 
   <details class="qa"><summary><span class="q">Explain Cucumber BDD: feature files, step definitions, hooks, tags, Scenario Outline, runner</span><span class="t hot">Job 1</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>How the pieces connect</b><ol>
+<li>The <b>feature file</b> describes behaviour in Gherkin. Tags (<code>@login @smoke</code>) let you select it; <code>Background</code> runs before every scenario.</li>
+<li><code>Scenario Outline</code> runs once per row of <code>Examples</code>, replacing <code>&lt;username&gt;</code> and the other placeholders with each row's values.</li>
+<li>When Cucumber runs a step, it finds the step-definition method whose annotation matches the text. <code>{string}</code> captures the quoted value and passes it as a method parameter.</li>
+<li><code>TestContext</code> holds the driver and shared data. PicoContainer creates one per scenario and injects it into every step class and the hooks through their constructors.</li>
+<li><code>@Before</code> / <code>@After</code> hooks run around each scenario; <code>scenario.attach()</code> adds a screenshot to the report when it failed.</li>
+<li>The runner: <code>@CucumberOptions</code> sets the feature folder, the <code>glue</code> packages, the tag filter and the report plugins. Extending <code>AbstractTestNGCucumberTests</code> runs scenarios as TestNG tests, and overriding <code>scenarios()</code> with <code>parallel = true</code> runs them in parallel.</li>
+</ol></div>
+</div>
+
 ```gherkin
 @login @smoke
 Feature: Login
@@ -306,6 +317,19 @@ git reset --soft HEAD~1                        # undo last commit, keep changes 
   <h3 class="sub">CI/CD</h3>
 
   <details class="qa"><summary><span class="q">Write a Jenkins pipeline (Jenkinsfile) for your test suite</span><span class="t hot">Both jobs</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Block by block</b><ul>
+<li><code>pipeline { }</code>: a <b>declarative</b> pipeline (structured, the recommended style).</li>
+<li><code>agent { label 'linux-docker' }</code>: run on a Jenkins machine that has that label.</li>
+<li><code>parameters</code>: inputs shown on "Build with Parameters" (environment, tags).</li>
+<li><code>triggers { cron('H 1 * * 1-5') }</code>: about 1 AM, Monday to Friday (<code>H</code> spreads jobs so they don't all start at once).</li>
+<li><code>options</code>: <code>timeout</code> kills a hung build; <code>buildDiscarder</code> keeps the last 30 builds.</li>
+<li><code>environment { API_TOKEN = credentials('qa-api-token') }</code>: injects a secret from the Jenkins credential store as an environment variable, masked in logs.</li>
+<li><code>stages</code>: checkout the code → API tests → UI tests, each a shell step running Maven with the right suite file and environment.</li>
+<li><code>post { always { junit ... } }</code>: publishes results (Jenkins shows trend graphs) and archives screenshots, even when tests fail. <code>failure</code> is where you send the notification.</li>
+</ul></div>
+</div>
+
 ```groovy
 pipeline {
     agent { label 'linux-docker' }
@@ -356,6 +380,16 @@ pipeline {
   </div></details>
 
   <details class="qa"><summary><span class="q">Write a GitHub Actions workflow for Playwright with sharding</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Block by block</b><ul>
+<li><code>on:</code> triggers: every pull request, pushes to <code>main</code>, a nightly <code>cron</code> (in UTC), and a manual run button (<code>workflow_dispatch</code>).</li>
+<li><code>jobs.test</code> runs on a fresh Ubuntu machine. The <code>matrix</code> with <code>shardIndex: [1, 2, 3, 4]</code> starts <b>4 copies of the job in parallel</b>; <code>fail-fast: false</code> lets the other shards finish if one fails.</li>
+<li>Steps: check out the code → install Node with an npm cache → <code>npm ci</code> → install the browsers and OS libraries → run this shard's quarter of the tests with the <code>blob</code> reporter (secrets and variables come in through <code>env</code>).</li>
+<li><code>upload-artifact</code> with <code>if: !cancelled()</code> saves each shard's report even when tests failed.</li>
+<li><code>merge-report</code> has <code>needs: test</code>, so it waits for all shards, downloads their blob reports into one folder, merges them into a single HTML report and uploads it.</li>
+</ul></div>
+</div>
+
 ```yaml
 name: Playwright tests
 on:

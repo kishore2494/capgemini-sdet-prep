@@ -2,8 +2,8 @@
 <!-- ===================== 12 SCENARIOS ===================== -->
 <section class="sec" id="scenarios" data-short="Scenario questions">
   <div class="eyebrow">Section 12 · Technical round 2 / Managerial</div>
-  <h2>Scenario and senior-level questions</h2>
-  <p class="lead">For a 7–12 year SDET, the second round is mostly "what would you do if…". Structure your answers: <b>situation → what you did → result (with a number)</b>. Put your own project details into the sample answers below; real examples beat textbook ones.</p>
+  <h2>Real-time scenario questions</h2>
+  <p class="lead">"What would you do if…" questions come up in every round for experienced SDETs, and they make up most of the second round. This section has about 50 real-time scenarios, grouped as UI automation, Playwright, API, framework/CI, process, and senior strategy, with answers and code. Structure your answers: <b>situation → what you did → result (with a number)</b>. Put your own project details into the sample answers below; real examples beat textbook ones.</p>
   <div class="sec-tools">
     <button class="chip-btn" type="button" data-open-all>Open all</button>
     <button class="chip-btn" type="button" data-close-all>Close all</button>
@@ -18,6 +18,566 @@
     </ol>
     <p>With those three, written in STAR form with numbers, you can answer most behavioural questions.</p>
   </div>
+
+
+  <h3 class="sub">UI automation scenarios <small>Selenium &amp; Playwright</small></h3>
+
+  <details class="qa"><summary><span class="q">An element appears after a random delay (2–20 seconds). How do you handle it?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li>Never use a fixed sleep: 20 s is wasted on fast runs, and it still fails on a 21 s day.</li>
+      <li>Use a <b>condition-based wait</b> with a timeout above the worst realistic case. It returns the moment the element is ready.</li>
+      <li>Wait for the right condition: <i>visible</i> to read it, <i>clickable</i> to click it.</li>
+      <li>If an API call triggers it, wait for that response instead. If a background job triggers it, poll the API.</li>
+    </ul>
+    <div class="codetabs">
+```java|Selenium · Java
+WebElement report = new WebDriverWait(driver, Duration.ofSeconds(30))
+        .until(ExpectedConditions.visibilityOfElementLocated(By.id("report-ready")));
+
+// Custom polling + ignore exceptions while waiting
+Wait<WebDriver> wait = new FluentWait<>(driver)
+        .withTimeout(Duration.ofSeconds(30))
+        .pollingEvery(Duration.ofMillis(500))
+        .ignoring(NoSuchElementException.class);
+wait.until(d -> d.findElement(By.id("report-ready")).isDisplayed());
+```
+```typescript|Playwright · TS
+// Actions already auto-wait; for a long delay raise the timeout on this assertion only
+await expect(page.getByTestId('report-ready')).toBeVisible({ timeout: 30_000 });
+```
+    </div>
+    <p class="say">I wait for the exact condition with a timeout above the worst case. It returns as soon as the element is ready, so fast runs stay fast. If the delay comes from a backend job, I poll the job's API instead of the UI.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The element's id changes on every page load (e.g. <code>btn_48213</code>). How do you locate it?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ol>
+      <li>Use the <b>stable part</b> of the id: <code>//button[starts-with(@id,'btn_')]</code> or CSS <code>button[id^='btn_']</code>.</li>
+      <li>Use <b>another attribute</b> that doesn't change: <code>name</code>, <code>data-testid</code>, <code>aria-label</code>, <code>type</code>.</li>
+      <li>Use the <b>visible text</b>: <code>//button[normalize-space()='Submit']</code>.</li>
+      <li>Locate it <b>relative to a stable neighbour</b> with axes: <code>//label[text()='Email']/following-sibling::input</code>.</li>
+      <li>Playwright: <code>getByRole('button', { name: 'Submit' })</code> ignores ids completely.</li>
+      <li>Long-term fix: ask the developers to add a <code>data-testid</code>.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A click works manually but fails in automation with ElementClickInterceptedException</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Read the exception message.</b> Selenium says <i>"Other element would receive the click: &lt;div class='loader'&gt;"</i>, which tells you exactly what's on top.</li>
+      <li>Usual culprits: a loading overlay, a cookie banner, a sticky header, a toast, or an animation still moving.</li>
+      <li>Fix the cause: wait until the overlay is invisible, close the banner once in setup, scroll the element to the centre, wait for it to be clickable.</li>
+      <li>Playwright logs "element intercepts pointer events" and keeps retrying until the overlay goes away.</li>
+    </ul>
+```java
+WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".loader")));
+WebElement save = driver.findElement(By.id("save"));
+((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'})", save);
+wait.until(ExpectedConditions.elementToBeClickable(save)).click();
+```
+    <p>Use a JavaScript click only as a last resort, and say why: it hides a real problem a user would also hit.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A test passes when run alone but fails in the full suite. Why, and how do you fix it?</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>Something is <b>shared</b> between tests. Typical causes:</p>
+    <ul>
+      <li>Test order dependency: it relies on data another test created, or another test deletes "its" data.</li>
+      <li>Shared login session or cookies left over from a previous test.</li>
+      <li>A <code>static</code> WebDriver or page object shared between parallel threads.</li>
+      <li>Two parallel tests editing the same record or using the same user.</li>
+    </ul>
+    <p><b>Debug:</b> run the suite with parallelism off, then in a different order. If the result changes, it's a dependency. <b>Fix:</b> each test creates its own data (through APIs) and cleans up, a fresh browser or context per test, no static mutable state, and unique users per thread or worker.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify that a table column is sorted after clicking its header</span><span class="t hot">Common live task</span></summary><div class="a">
+    <p>Read the column's values, convert them to the right type (numbers, dates), make a sorted copy, and compare. Comparing text "as is" sorts "100" before "9", so convert first.</p>
+    <div class="codetabs">
+```java|Selenium · Java
+driver.findElement(By.xpath("//th[normalize-space()='Price']")).click();
+
+List<Double> prices = driver.findElements(By.cssSelector("#products tbody td:nth-child(3)"))
+        .stream()
+        .map(td -> Double.parseDouble(td.getText().replaceAll("[^0-9.]", "")))   // "₹1,299.00" -> 1299.0
+        .collect(Collectors.toList());
+
+List<Double> expected = new ArrayList<>(prices);
+Collections.sort(expected);                         // ascending copy
+Assert.assertEquals(prices, expected, "Prices should be sorted ascending");
+```
+```typescript|Playwright · TS
+await page.getByRole('columnheader', { name: 'Price' }).click();
+
+const prices = (await page.locator('#products tbody td:nth-child(3)').allInnerTexts())
+  .map(t => Number(t.replace(/[^0-9.]/g, '')));
+const expected = [...prices].sort((a, b) => a - b);
+expect(prices).toEqual(expected);
+```
+    </div>
+    <p>Follow-up: check descending after a second click, and check that the sorting covers all pages, not just the first one.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Infinite scroll / lazy loading: find an item that isn't loaded yet</span><span class="t med">Medium</span></summary><div class="a">
+    <p>Loop: is the item there? If not, scroll the last loaded item into view, wait for the count to grow, and check again. Stop when the item appears, when nothing new loads, or after a maximum number of scrolls, so it can't loop forever.</p>
+```typescript
+const items = page.locator('.feed-item');
+const target = items.filter({ hasText: 'Order #1042' });
+
+for (let i = 0; i < 30 && (await target.count()) === 0; i++) {
+  const before = await items.count();
+  await items.last().scrollIntoViewIfNeeded();                 // triggers the next page
+  await expect.poll(() => items.count(), { timeout: 5_000 })
+    .toBeGreaterThan(before).catch(() => {});                  // nothing new = end of list
+  if ((await items.count()) === before) break;
+}
+await expect(target).toBeVisible();
+```
+    <p>In Selenium it's the same loop with <code>scrollIntoView</code> through JavaScript and a wait on <code>findElements(...).size()</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A toast message disappears after 2 seconds. How do you verify its text?</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Assert <b>immediately</b> after the action, with nothing slow in between.</li>
+      <li>Selenium: wait for visibility, then read <code>getText()</code> right away in the same line.</li>
+      <li>Playwright: <code>await expect(toast).toHaveText(...)</code> polls fast, so it catches it.</li>
+      <li>If it's still too fast, assert on the API response that triggered it as well, or ask for a longer duration in the test environment.</li>
+    </ul>
+```java
+driver.findElement(By.id("save")).click();
+String msg = new WebDriverWait(driver, Duration.ofSeconds(5))
+        .until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".toast"))).getText();
+Assert.assertEquals(msg, "Saved successfully");
+```
+```typescript
+await page.getByRole('button', { name: 'Save' }).click();
+await expect(page.getByRole('status')).toHaveText('Saved successfully');
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you select a date in a date picker?</span><span class="t hot">Common</span></summary><div class="a">
+    <ol>
+      <li><b>Type it</b>, if the input accepts typing. This is fastest and most stable: <code>fill('05/12/2026')</code> or <code>sendKeys</code>.</li>
+      <li>Otherwise <b>navigate the calendar</b>: click "next month" until the header shows the target month and year, then click the day, ideally by its <code>aria-label</code> (for example "5 December 2026").</li>
+      <li>Last resort: set the value with JavaScript <b>and</b> fire the <code>input</code> and <code>change</code> events so the app notices.</li>
+    </ol>
+```typescript
+const target = 'December 2026';
+await page.getByLabel('Travel date').click();
+while (!(await page.locator('.calendar-header').innerText()).includes(target)) {
+  await page.getByRole('button', { name: 'Next month' }).click();
+}
+await page.getByRole('gridcell', { name: '5', exact: true }).click();
+await expect(page.getByLabel('Travel date')).toHaveValue('05/12/2026');
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Auto-suggest dropdown: type "Hyd" and pick "Hyderabad"</span><span class="t hot">Very common</span></summary><div class="a">
+    <ol>
+      <li>Type the text so the key events fire.</li>
+      <li>Wait for the suggestion list.</li>
+      <li>Click the option whose text matches. Never click by position, because suggestions change order.</li>
+      <li>Verify that the input now holds the selected value.</li>
+    </ol>
+    <div class="codetabs">
+```java|Selenium · Java
+WebElement city = driver.findElement(By.id("city"));
+city.sendKeys("Hyd");
+List<WebElement> options = new WebDriverWait(driver, Duration.ofSeconds(10))
+        .until(ExpectedConditions.visibilityOfAllElementsLocatedBy(By.cssSelector("ul.suggestions li")));
+for (WebElement option : options) {
+    if (option.getText().trim().equalsIgnoreCase("Hyderabad")) {
+        option.click();
+        break;
+    }
+}
+Assert.assertEquals(city.getAttribute("value"), "Hyderabad");
+```
+```typescript|Playwright · TS
+const city = page.getByLabel('City');
+await city.pressSequentially('Hyd', { delay: 100 });   // real key presses, like a user
+await page.getByRole('option', { name: 'Hyderabad', exact: true }).click();
+await expect(city).toHaveValue('Hyderabad');
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you verify that an element is NOT present, or has disappeared?</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Selenium:</b> <code>invisibilityOfElementLocated(by)</code> returns true when the element is hidden <b>or</b> not in the DOM. For "never there", use <code>driver.findElements(by).isEmpty()</code>, and set the implicit wait to 0 while checking, or it waits the full timeout.</li>
+      <li>Don't use <code>findElement</code> + <code>catch NoSuchElementException</code> as logic: it's slow and hard to read.</li>
+      <li><b>Playwright:</b> <code>await expect(loc).toBeHidden()</code>, <code>not.toBeVisible()</code> or <code>toHaveCount(0)</code>. They retry until the element is gone.</li>
+    </ul>
+```typescript
+await page.getByRole('button', { name: 'Delete' }).click();
+await expect(page.getByRole('row', { name: /Order #1042/ })).toHaveCount(0);
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify the content of a downloaded PDF or Excel report</span><span class="t med">Medium</span></summary><div class="a">
+    <ol>
+      <li>Download the file to a known folder (Chrome preferences in Selenium; the <code>download</code> event in Playwright).</li>
+      <li>Check the file name, extension and that the size is above zero.</li>
+      <li><b>Parse the content</b>: Apache PDFBox for PDF and Apache POI for Excel (Java); <code>pdf-parse</code> or <code>exceljs</code> (Node).</li>
+      <li>Assert key values against what the UI or API showed: totals, row counts, names.</li>
+    </ol>
+```java
+// PDFBox 3.x
+try (PDDocument pdf = Loader.loadPDF(new File("downloads/invoice.pdf"))) {
+    String text = new PDFTextStripper().getText(pdf);
+    Assert.assertTrue(text.contains("Invoice No: INV-1042"));
+    Assert.assertTrue(text.contains("Total: ₹1,299.00"));
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The same tests must run on Chrome, Firefox, Edge and a mobile viewport</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>Selenium:</b> pass the browser as a parameter (<code>testng.xml</code> <code>&lt;parameter&gt;</code> per <code>&lt;test&gt;</code>, or <code>-Dbrowser</code>); <code>DriverFactory</code> creates the matching driver; run on Grid or Selenoid. Mobile: Chrome mobile emulation, or Appium for real devices.</li>
+      <li><b>Playwright:</b> one <b>project</b> per browser or device in the config (<code>devices['Desktop Firefox']</code>, <code>devices['Pixel 7']</code>); run <code>--project=chromium</code> on PRs and all projects nightly.</li>
+      <li>For real Safari or real phones, use a cloud grid (BrowserStack or Sauce Labs) for a small critical subset.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A loading spinner sometimes appears and sometimes doesn't. How do you wait for it?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Selenium <code>invisibilityOfElementLocated</code> returns true straight away when the spinner isn't there, so it's safe either way.</li>
+      <li>Playwright <code>toBeHidden()</code> also passes when the element doesn't exist.</li>
+      <li><b>Better:</b> wait for the <b>end state</b> you need (the table has rows, the button is enabled) rather than for the spinner. A spinner can vanish before the data actually renders.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Tests must run on QA, staging and pre-prod without code changes</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li>One config file per environment (<code>qa.properties</code>, <code>.env.staging</code>), chosen by <code>-Denv=staging</code> or <code>ENV=staging</code>.</li>
+      <li>Base URLs, API URLs and timeouts come from config; secrets come from CI per environment.</li>
+      <li>Environment-specific test data (user accounts, product ids) lives in data files per environment.</li>
+      <li>The CI job has an <code>ENV</code> parameter. See the config card in <a href="#scripts">Section 06</a>.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Playwright scenarios</h3>
+
+  <details class="qa"><summary><span class="q">Test a flow with two users at the same time (chat, approval, multiplayer)</span><span class="t hot">Common</span></summary><div class="a">
+    <p>Create two <b>browser contexts</b> in one test, each with its own login state. They're fully isolated, like two different people on two machines.</p>
+```typescript
+test('manager approves an expense submitted by an employee', async ({ browser }) => {
+  const employee = await (await browser.newContext({ storageState: 'auth/employee.json' })).newPage();
+  const manager  = await (await browser.newContext({ storageState: 'auth/manager.json' })).newPage();
+
+  await employee.goto('/expenses/new');
+  await employee.getByLabel('Amount').fill('1500');
+  await employee.getByRole('button', { name: 'Submit' }).click();
+
+  await manager.goto('/approvals');
+  await manager.getByRole('row', { name: /1,500/ }).getByRole('button', { name: 'Approve' }).click();
+
+  await employee.reload();
+  await expect(employee.getByText('Approved')).toBeVisible();
+});
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The backend API for a new screen isn't ready, but the UI is. How do you start testing?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Agree the <b>API contract</b> first (an OpenAPI/Swagger spec, or sample JSON from the developers).</li>
+      <li>Mock the endpoints with <code>page.route()</code> using responses that follow the contract: the happy path, an empty list, errors, slow responses.</li>
+      <li>When the real API arrives, remove the mocks for the end-to-end tests, keep a few mocked tests for edge states, and add contract tests so mocks and API don't drift apart.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify that an analytics/tracking event is sent with the right data when the user clicks "Play"</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+const eventRequest = page.waitForRequest(req =>
+  req.url().includes('/analytics/collect') && req.method() === 'POST');
+
+await page.getByRole('button', { name: 'Play' }).click();
+
+const body = (await eventRequest).postDataJSON();
+expect(body).toMatchObject({ event: 'video_play', contentId: 'movie-123', position: 0 });
+```
+    <p>Start waiting <b>before</b> the click, then assert on the request body. The same pattern checks that any API call the UI makes carries the right payload.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Verify an element's style, e.g. an invalid field turns red</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+await page.getByRole('button', { name: 'Submit' }).click();
+await expect(page.getByLabel('Email')).toHaveCSS('border-color', 'rgb(220, 38, 38)');
+await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+```
+```java
+String color = driver.findElement(By.id("email")).getCssValue("border-color");
+Assert.assertEquals(Color.fromString(color).asHex(), "#dc2626");   // org.openqa.selenium.support.Color
+```
+    <p>Checking <code>aria-invalid</code> as well is better practice: it tests the meaning, not just the colour.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A hover menu closes before you can click the sub-menu item</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+Actions actions = new Actions(driver);
+actions.moveToElement(driver.findElement(By.linkText("Products")))
+       .pause(Duration.ofMillis(300))
+       .moveToElement(driver.findElement(By.linkText("Laptops")))
+       .click()
+       .perform();                                   // one continuous mouse path
+```
+```typescript
+await page.getByRole('menuitem', { name: 'Products' }).hover();
+await page.getByRole('menuitem', { name: 'Laptops' }).click();   // Playwright moves straight there
+```
+    <p>The key is one continuous mouse movement. In Selenium, separate <code>perform()</code> calls can move the pointer away and close the menu.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Run only smoke tests on every pull request and the full regression nightly</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Tag</b> the tests: TestNG <code>groups = "smoke"</code>; Playwright <code>{ tag: '@smoke' }</code>; Cucumber <code>@smoke</code>.</li>
+      <li><b>Select</b> them: <code>testng-smoke.xml</code> with <code>&lt;include name="smoke"/&gt;</code>; <code>npx playwright test --grep @smoke</code>; <code>-Dcucumber.filter.tags="@smoke"</code>.</li>
+      <li><b>Wire the pipeline</b>: the PR trigger runs the smoke command; the schedule trigger runs everything. Keep smoke under about 10 minutes.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">API testing scenarios</h3>
+
+  <details class="qa"><summary><span class="q">The API returns 200 but the data is wrong. How do your tests catch that?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li>A status code alone proves very little. Also assert the <b>body values</b> (what you sent comes back; calculated fields are right), the <b>types</b>, and the <b>JSON schema</b> (required fields, no unexpected nulls).</li>
+      <li>Check <b>business rules</b>: the total equals the sum of the items, the discount was applied, the status changed.</li>
+      <li>Check <b>side effects</b>: a follow-up GET shows the change, the DB row was updated, the event was published.</li>
+    </ul>
+```java
+given().spec(Specs.request()).body(order)
+.when().post("/orders")
+.then().statusCode(201)
+    .body("items.size()", equalTo(2))
+    .body("total", equalTo(1798.0f))                                 // 2 x 899
+    .body("status", equalTo("CREATED"))
+    .body(matchesJsonSchemaInClasspath("schemas/order.json"));
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The auth token expires after 10 minutes, but the suite runs for 40</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Never hard-code a token, and don't fetch a new one for every request.</li>
+      <li>A <b>TokenManager</b> caches the token with its expiry time and refreshes it about a minute before expiry. It's <code>synchronized</code>, so parallel threads don't all refresh at once. See the authentication card in Section 10.</li>
+      <li>Optional safety net: a REST Assured filter or Playwright fixture that, on a <code>401</code>, refreshes once and retries the call.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">API B needs an id created by API A (request chaining)</span><span class="t hot">Common</span></summary><div class="a">
+```java
+// 1) create a user, capture its id
+int userId = given().spec(Specs.request()).body(Map.of("name", "Asha"))
+        .when().post("/users")
+        .then().statusCode(201)
+        .extract().path("id");
+
+// 2) use it in the next call
+given().spec(Specs.request())
+        .body(Map.of("userId", userId, "plan", "premium"))
+    .when().post("/subscriptions")
+    .then().statusCode(201)
+        .body("userId", equalTo(userId));
+
+// 3) clean up
+given().spec(Specs.request()).when().delete("/users/" + userId).then().statusCode(204);
+```
+    <p>Keep the chain inside one test (or a setup method) so tests stay independent. Don't pass ids between tests through static variables.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">An API returns 202 Accepted and processes the request in the background</span><span class="t med">Medium</span></summary><div class="a">
+    <ol>
+      <li>Assert <code>202</code> and capture the job id or status URL from the response (or its <code>Location</code> header).</li>
+      <li><b>Poll</b> the status endpoint until it's <code>COMPLETED</code> or <code>FAILED</code>, with a timeout.</li>
+      <li>Then verify the result itself: the report exists and the data is correct.</li>
+      <li>Also test the failure path and the timeout behaviour.</li>
+    </ol>
+```java
+String jobId = given().spec(Specs.request()).post("/reports").then().statusCode(202).extract().path("jobId");
+
+await().atMost(Duration.ofMinutes(2)).pollInterval(Duration.ofSeconds(3)).until(() ->
+        given().spec(Specs.request()).get("/reports/jobs/" + jobId).path("status").equals("COMPLETED"));
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Validate the API response against the database</span><span class="t med">Medium</span></summary><div class="a">
+```java
+String email = given().spec(Specs.request()).get("/users/42").then().statusCode(200).extract().path("email");
+
+try (Connection con = DriverManager.getConnection(dbUrl, dbUser, dbPass);
+     PreparedStatement ps = con.prepareStatement("SELECT email FROM users WHERE id = ?")) {
+    ps.setInt(1, 42);
+    try (ResultSet rs = ps.executeQuery()) {
+        Assert.assertTrue(rs.next(), "User 42 should exist in DB");
+        Assert.assertEquals(rs.getString("email"), email);
+    }
+}
+```
+    <ul>
+      <li>Use a read-only DB account in test environments, and a <code>PreparedStatement</code> (parameters, never string concatenation).</li>
+      <li>Watch for type and format differences: time zones, decimal precision, enums stored as codes.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A third-party service (payment, SMS) isn't available in the test environment</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Service virtualisation:</b> run a WireMock (or MockServer) stub and point the app's configuration at it in test environments.</li>
+      <li>Stub success, failure (declined card), timeouts and slow responses. These are cases you can't easily trigger on the real service.</li>
+      <li>Use the vendor's <b>sandbox</b> for a few real end-to-end checks.</li>
+      <li>Add contract tests so the stub's behaviour stays aligned with the real API.</li>
+    </ul>
+```java
+stubFor(post(urlEqualTo("/payments"))
+        .withRequestBody(matchingJsonPath("$.card", containing("4000000000000002")))
+        .willReturn(aResponse().withStatus(402)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\":\"card_declined\"}")));
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you test pagination of a list API?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>The page size is respected; <code>totalCount</code> / <code>totalPages</code> are right; next/previous links work.</li>
+      <li>The last page has the remainder; a page beyond the end returns empty (or 404, as specified).</li>
+      <li><b>No duplicates and no gaps</b> across pages; sorting is stable from page to page.</li>
+      <li>Invalid input: <code>page=-1</code>, <code>size=0</code>, a huge size (is there a maximum?), non-numeric values → 400.</li>
+    </ul>
+```java
+Set<Integer> seen = new HashSet<>();
+int page = 1, total = -1;
+while (true) {
+    Response r = given().spec(Specs.request()).queryParam("page", page).queryParam("size", 20).get("/orders");
+    List<Integer> ids = r.path("items.id");
+    if (total < 0) total = r.path("totalCount");
+    if (ids.isEmpty()) break;
+    Assert.assertTrue(ids.size() <= 20);
+    for (Integer id : ids) Assert.assertTrue(seen.add(id), "Duplicate id across pages: " + id);
+    page++;
+}
+Assert.assertEquals(seen.size(), total, "All items should be reachable through pagination");
+```
+  </div></details>
+
+  <h3 class="sub">Framework, CI &amp; environment scenarios</h3>
+
+  <details class="qa"><summary><span class="q">500 tests failed overnight at the same time. What do you do first?</span><span class="t hot">Very common</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li>Don't debug 500 tests. Look for the <b>common cause</b>: are the error messages the same? (ReportPortal's auto-analysis groups similar failures.)</li>
+      <li>Check the usual suspects: the environment is down, or a deployment broke login; test accounts are locked or credentials expired; a certificate expired; the browser auto-updated; the grid or Selenoid is down; a framework commit from yesterday.</li>
+      <li>Open <b>one</b> representative failure's screenshot or trace. It usually shows the cause at once (error page, login screen, blank page).</li>
+      <li>Run the smoke suite or a health check to confirm, fix or escalate, then re-run.</li>
+      <li>Tell the team early: "Nightly failed because QA was down from 01:00; re-running at 09:30."</li>
+    </ol>
+    <p class="say">With hundreds of failures at once, it's never hundreds of bugs. I group the failures by error, check environment health and recent changes, look at one trace, and usually find a single root cause such as an expired test-user password or a broken deployment.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Add parallel execution to an existing framework that only runs serially</span><span class="t hot">Senior must-know</span></summary><div class="a">
+    <ol>
+      <li>Replace <code>static WebDriver</code> with <code>ThreadLocal&lt;WebDriver&gt;</code> (DriverFactory).</li>
+      <li>Create page objects inside each test, not as shared class fields.</li>
+      <li>Make test data unique per test (UUIDs, API-created users), so no two threads touch the same record.</li>
+      <li>Make reporting and logging thread-safe (<code>ThreadLocal&lt;ExtentTest&gt;</code>, per-test log context).</li>
+      <li>Enable <code>parallel="classes"</code> first, then <code>methods</code>; increase <code>thread-count</code> step by step.</li>
+      <li>Run the suite several times in a row to flush out remaining shared state, and make sure the grid has enough capacity.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The Jenkins build fails with SessionNotCreatedException on Monday morning</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Almost always a <b>browser/driver version mismatch</b>: Chrome auto-updated on the agent over the weekend.</li>
+      <li>Short-term: Selenium 4.6+'s <b>Selenium Manager</b> downloads the matching driver automatically (remove hard-coded driver paths), or update the driver.</li>
+      <li>Long-term: run tests in <b>Docker images with pinned browser versions</b> (selenium/node-chrome:&lt;version&gt;, Selenoid images), so browsers only change when you decide. Playwright avoids this by pinning browser builds to each Playwright version.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Two parallel tests use the same user account and break each other</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Best: <b>create a fresh user per test</b> through the API in setup, and delete it in teardown.</li>
+      <li>If users can't be created on the fly, keep a <b>pool</b> of accounts and give each worker or thread its own.</li>
+    </ul>
+```typescript
+// Playwright: one account per parallel worker
+import { test as base } from '@playwright/test';
+
+export const test = base.extend<{}, { account: { user: string; pass: string } }>({
+  account: [async ({}, use, workerInfo) => {
+    await use({ user: `qa_user_${workerInfo.parallelIndex}`, pass: process.env.QA_USER_PASSWORD! });
+  }, { scope: 'worker' }],
+});
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Management wants a dashboard of automation results</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>ReportPortal</b> (Job 2 lists it) or Allure with history: launches over time, pass rate, flaky tests, most-failing tests, failure categories.</li>
+      <li>Jenkins test-result trends for each pipeline.</li>
+      <li>A short weekly summary with the numbers that matter to managers: pass rate, run time, escaped defects, automation coverage of critical flows. Every number comes with an action.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A new team member's tests don't follow the framework conventions</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Write the conventions down (a short coding guide with examples), and add a <b>PR checklist</b>.</li>
+      <li>Automate what can be automated: ESLint and <code>eslint-plugin-playwright</code>, or Checkstyle/PMD for Java, and the SonarQube gate.</li>
+      <li>Make the right way the easy way: base classes, fixtures and helpers so that writing a correct test takes less code.</li>
+      <li>Pair with them on the first fixes. Coach; don't just reject the PR.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Read test data from a JSON file (Java) and generate unique data every run</span><span class="t hot">Common live task</span></summary><div class="a">
+```java
+// users.json -> [ { "name": "Asha", "role": "QA" }, ... ]
+public record User(String name, String role) {}
+
+ObjectMapper mapper = new ObjectMapper();                       // Jackson
+List<User> users = mapper.readValue(new File("src/test/resources/testdata/users.json"),
+        new TypeReference<List<User>>() {});
+
+// Unique values every run, so parallel tests never collide
+String email = "qa+" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+String orderRef = "ORD-" + System.currentTimeMillis();
+
+// Realistic fake data (net.datafaker)
+Faker faker = new Faker();
+String fullName = faker.name().fullName();
+String phone = faker.phoneNumber().cellPhone();
+```
+  </div></details>
+
+  <h3 class="sub">Process, release &amp; leadership scenarios</h3>
+
+  <details class="qa"><summary><span class="q">Requirements are unclear in the middle of the sprint</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Ask the PO <b>early</b>, with specific questions and examples ("What should happen if the coupon has expired?"), not just "it's unclear".</li>
+      <li>Write down the agreed answers as acceptance criteria on the story.</li>
+      <li>Automate the stable parts first; hold back on the unclear parts.</li>
+      <li>Raise it as a risk at stand-up if it threatens the sprint, and bring it up in the retrospective so refinement improves.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A developer merges a big change the day before release</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Ask the developer exactly what changed and what it touches, then assess the risk together.</li>
+      <li>Run the full automated regression plus focused manual exploratory testing on the changed area.</li>
+      <li>Tell the PO or release manager clearly what was tested, what wasn't, and the risk. They make the go/no-go call.</li>
+      <li>Afterwards, propose a merge cut-off or feature flags for late changes.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A bug happens only in production and you can't reproduce it in QA</span><span class="t hot">Common</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li>Collect production evidence: logs and traces through the <b>correlation id</b>, the user's browser, device, locale and time zone, the account's data and feature flags, and the exact time.</li>
+      <li>Compare environments: configuration, feature flags, data volume, third-party integrations, caching and CDN, the deployed version.</li>
+      <li>Try to reproduce with production-like data (masked) and the same settings.</li>
+      <li>Once found: fix it, add a regression test at the right level, and add monitoring or alerting so it's caught faster next time.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Your manager asks for 100% test automation. How do you respond?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Agree with the goal behind it (fast, reliable releases) and explain the diminishing returns: the last 20% (rare edge cases, visual judgement, unstable features) costs the most to build and maintain.</li>
+      <li>Propose measurable targets instead: 100% of <b>critical user journeys</b>, about 80% of the regression suite, API coverage for every endpoint, plus exploratory testing for new features.</li>
+      <li>Back it up with numbers: maintenance hours, run time, defects found by automation vs manual testing.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Strategy &amp; senior-judgement scenarios</h3>
 
   <details class="qa"><summary><span class="q">The regression suite takes 6 hours. How do you bring it down?</span><span class="t hot">Very common</span><span class="t senior">Senior</span></summary><div class="a">
     <ol>

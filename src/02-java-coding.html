@@ -3,7 +3,7 @@
 <section class="sec" id="java-coding" data-short="Java programs">
   <div class="eyebrow">Section 04 · Coding round</div>
   <h2>Java programs for the coding round</h2>
-  <p class="lead">These are the programs Capgemini panels ask most for automation roles: strings, arrays and numbers first, then collections and streams. For each one, try writing it yourself before opening the card. Every solution compiles and has the expected output in a comment.</p>
+  <p class="lead">These are the programs Capgemini panels ask most for automation roles: strings, arrays and numbers first, then collections and streams. Every card has a green <b>How it works</b> box: the idea in plain words, the steps, a dry run with sample input, the complexity and the follow-up questions interviewers ask. Read the box, close the card, write the code yourself, then compare. Every solution has the expected output in a comment.</p>
   <div class="sec-tools">
     <button class="chip-btn" type="button" data-open-all>Open all</button>
     <button class="chip-btn" type="button" data-close-all>Close all</button>
@@ -22,6 +22,22 @@
   <h3 class="sub">Strings</h3>
 
   <details class="qa"><summary><span class="q">Reverse a string without using <code>reverse()</code></span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A Java <code>String</code> can't be changed in place (it's immutable), so we build a new one with the characters in reverse order. Way 1 reads from the last index to the first and appends. Way 2 copies the characters into an array and swaps the two ends, moving inward.</p></div>
+<div><b>Steps</b><ol>
+<li><code>toCharArray()</code> copies the characters into an array we're allowed to change.</li>
+<li><code>left</code> starts at index 0, <code>right</code> at the last index (<code>length - 1</code>).</li>
+<li>While <code>left &lt; right</code>: swap <code>chars[left]</code> and <code>chars[right]</code> using a <code>temp</code> variable, then move both pointers one step toward the middle.</li>
+<li>When the pointers meet, every pair has been swapped; <code>new String(chars)</code> turns the array back into a String.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"abcd"</code> → swap a↔d → <code>"dbca"</code> → swap b↔c → <code>"dcba"</code> → left=2, right=1 → stop.</p></div>
+<div><b>Complexity</b><p>Way 1: O(n²) time, because every <code>+</code> creates a new String. Way 2: O(n) time, O(n) space for the array.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Recursive version?</i> <code>return s.isEmpty() ? s : reverse(s.substring(1)) + s.charAt(0);</code> It works but is O(n²) and uses n stack frames.</li>
+<li><i>Reverse only the words?</i> See the "reverse words" card below.</li>
+</ul></div>
+</div>
+
 ```java
 public class ReverseString {
 
@@ -59,6 +75,22 @@ public class ReverseString {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check if a string is a palindrome (ignore case and symbols)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A palindrome reads the same forwards and backwards. Clean the text first (keep only letters and digits, all lowercase), then compare characters from both ends moving inward. The first mismatch means it's not a palindrome.</p></div>
+<div><b>Steps</b><ol>
+<li><code>replaceAll("[^A-Za-z0-9]", "")</code>: the regex <code>[^...]</code> means "anything NOT in this set", so spaces, commas and colons are deleted.</li>
+<li><code>toLowerCase()</code> makes <code>'M'</code> and <code>'m'</code> equal.</li>
+<li>Two pointers: compare <code>charAt(left)</code> with <code>charAt(right)</code>; return <code>false</code> on the first difference.</li>
+<li>If the loop finishes without a mismatch, return <code>true</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"Madam"</code> → <code>"madam"</code>: m=m ✓, a=a ✓, the middle <code>d</code> is never compared → <code>true</code>.</p></div>
+<div><b>Complexity</b><p>O(n) time; O(n) space for the cleaned copy.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Without regex or extra space?</i> Move <code>left</code> forward while <code>!Character.isLetterOrDigit(...)</code>, and <code>right</code> backward the same way.</li>
+<li><i>Empty string?</i> It counts as a palindrome (returns true). Say this out loud; it shows you think about edge cases.</li>
+</ul></div>
+</div>
+
 ```java
 public class PalindromeString {
 
@@ -84,6 +116,24 @@ public class PalindromeString {
   </div></details>
 
   <details class="qa"><summary><span class="q">Count vowels and consonants in a string (e.g. your name)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Look at every character once. A letter is either a vowel (a, e, i, o, u) or a consonant. Anything else (space, digit, symbol) is skipped.</p></div>
+<div><b>Steps</b><ol>
+<li>Lowercase the text once, so you only need to check <code>'a'</code>–<code>'z'</code>.</li>
+<li>Loop over <code>toCharArray()</code> with a for-each.</li>
+<li><code>ch &gt;= 'a' &amp;&amp; ch &lt;= 'z'</code> is true only for letters (chars compare by their numeric code).</li>
+<li>Vowel check with <code>==</code>. That's correct here because <code>char</code> is a primitive (only Strings need <code>equals</code>).</li>
+<li>Increment the matching counter.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"capgemini"</code>: c(C) a(V) p(C) g(C) e(V) m(C) i(V) n(C) i(V) → 4 vowels, 5 consonants.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Print the vowels found?</i> Append them to a <code>StringBuilder</code>.</li>
+<li><i>Count each vowel separately?</i> <code>int[] c = new int[5]; c["aeiou".indexOf(ch)]++;</code></li>
+<li><i>Is 'y' a vowel?</i> Ask the interviewer. Clarifying requirements is part of the score.</li>
+</ul></div>
+</div>
+
 ```java
 public class VowelConsonantCount {
     public static void main(String[] args) {
@@ -108,6 +158,23 @@ public class VowelConsonantCount {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find duplicate and unique characters <b>without using collections</b></span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Every character has a number code (<code>'a'</code> = 97, <code>'p'</code> = 112). Use that number as an <b>index</b> into an <code>int</code> array of size 256, so <code>count['a']</code> holds how many times <code>'a'</code> appeared. Arrays are not collections, so this meets the "no collections" rule.</p></div>
+<div><b>Steps</b><ol>
+<li>First loop: <code>count[s.charAt(i)]++</code>. The char is automatically converted to its int code and used as the index.</li>
+<li>Second loop goes over the <b>string</b> again, not the array, so results print in order of first appearance.</li>
+<li><code>printed[]</code> remembers which characters were already reported, so <code>'r'</code> isn't printed twice.</li>
+<li>Count &gt; 1 → duplicate; count == 1 → unique.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"programming"</code> → counts p1 r2 o1 g2 a1 m2 i1 n1. Walking the string: p unique, r dup(2), o unique, g dup(2), (r skip), a unique, m dup(2), (m skip), i unique, n unique, (g skip).</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) extra space (always 256 slots, whatever the input size).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Case-insensitive?</i> Lowercase the string first.</li>
+<li><i>Ignore spaces?</i> <code>if (ch == ' ') continue;</code></li>
+<li><i>Why 256?</i> It covers extended ASCII. For any Unicode text use <code>int[65536]</code> or a HashMap.</li>
+</ul></div>
+</div>
+
     <p>Arrays are not collections, so an <code>int[256]</code> count array is allowed. Index it by the character's code.</p>
 ```java
 public class DuplicateCharsNoCollections {
@@ -149,6 +216,22 @@ for (int i = 0; i < s.length(); i++) {
   </div></details>
 
   <details class="qa"><summary><span class="q">Count the frequency of each character (HashMap and Java 8 streams)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A Map stores character → count. For each character, read the current count (0 if not there yet) and store count + 1. <code>LinkedHashMap</code> keeps characters in the order they first appeared, so the output is predictable.</p></div>
+<div><b>Steps</b><ol>
+<li><code>getOrDefault(ch, 0)</code> returns the existing count, or 0 for a new character.</li>
+<li><code>put(ch, count + 1)</code> stores the new count. <code>merge(ch, 1, Integer::sum)</code> does both in one call.</li>
+<li>Streams version: <code>chars()</code> gives an <code>IntStream</code> of codes → <code>mapToObj(c -&gt; (char) c)</code> turns them back into <code>Character</code>s → <code>groupingBy(identity, LinkedHashMap::new, counting())</code> groups equal characters and counts each group.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"automation"</code>: a→1, u→1, t→1, o→1, m→1, a→2, t→2, i→1, o→2, n→1.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space, where k is the number of distinct characters.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Sorted by character?</i> Use a <code>TreeMap</code>.</li>
+<li><i>The most frequent?</i> <code>Collections.max(freq.entrySet(), Map.Entry.comparingByValue()).getKey()</code></li>
+<li><i>Why Long in the stream version?</i> <code>Collectors.counting()</code> always returns <code>Long</code>.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 import java.util.function.Function;
@@ -177,6 +260,21 @@ public class CharFrequency {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the first non-repeating (and first repeating) character</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Two passes. First count everything, then return the first character whose count is 1. Order matters, so use <code>LinkedHashMap</code>, or loop over the string again. For the <i>first repeating</i> character, return the first one you've already seen.</p></div>
+<div><b>Steps</b><ol>
+<li>Build counts in a <code>LinkedHashMap</code> (insertion order).</li>
+<li>Walk <code>entrySet()</code> in that order and return the first key with value 1.</li>
+<li><code>firstRepeating</code>: <code>Set.add()</code> returns <code>false</code> when the element is already in the set, and that's your answer.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"swiss"</code>: s3 w1 i1 → first with count 1 is <b>w</b>. <code>"abcdbea"</code>: a, b, c, d added; then b → <code>add</code> fails → <b>b</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Return the index?</i> Loop over the string with the counts and return <code>i</code>.</li>
+<li><i>With streams?</i> <code>freq.entrySet().stream().filter(e -&gt; e.getValue() == 1).map(Map.Entry::getKey).findFirst()</code></li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -210,6 +308,21 @@ public class FirstNonRepeating {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check if two strings are anagrams</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Two strings are anagrams if they contain the same characters the same number of times. Either sort both and compare, or count <b>up</b> for one string and <b>down</b> for the other; every count must end at zero.</p></div>
+<div><b>Steps</b><ol>
+<li>Remove spaces and lowercase both strings.</li>
+<li>If the lengths differ, return <code>false</code> immediately (quick exit).</li>
+<li>In one loop: <code>count[a.charAt(i)]++</code> and <code>count[b.charAt(i)]--</code>.</li>
+<li>Any slot that isn't 0 means a character appears a different number of times → <code>false</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"listen"</code> vs <code>"silent"</code>: each of l, i, s, t, e, n gets +1 and −1 → all zeros → <code>true</code>.</p></div>
+<div><b>Complexity</b><p>Sorting: O(n log n). Counting: O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Group a list of words into anagram groups?</i> Key = the word's sorted characters, stored in a <code>Map&lt;String, List&lt;String&gt;&gt;</code>.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.Arrays;
 
@@ -251,6 +364,22 @@ public class AnagramCheck {
   </div></details>
 
   <details class="qa"><summary><span class="q">Reverse the order of words, and reverse each word in a sentence</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Split the sentence into words. Then either print the words from last to first, or print each word reversed, keeping the original order.</p></div>
+<div><b>Steps</b><ol>
+<li><code>trim()</code> removes leading and trailing spaces.</li>
+<li><code>split("\\s+")</code> splits on one or more whitespace characters. <code>\\s</code> is the regex <code>\s</code> with Java's extra backslash.</li>
+<li>Word order: loop from the last index down to 0, adding a space between words but not after the last one.</li>
+<li>Each word: <code>new StringBuilder(word).reverse()</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"I love Java"</code> → <code>["I","love","Java"]</code> → order reversed: <code>"Java love I"</code>; each word reversed: <code>"I evol avaJ"</code>.</p></div>
+<div><b>Complexity</b><p>O(n) time and space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Without <code>split</code>?</i> Walk the string, build a word until you hit a space, then add the word to a list.</li>
+<li><i>Reverse each word without StringBuilder?</i> Use the char-array swap from the first card on each word.</li>
+</ul></div>
+</div>
+
 ```java
 public class ReverseWords {
     public static void main(String[] args) {
@@ -279,6 +408,22 @@ public class ReverseWords {
   </div></details>
 
   <details class="qa"><summary><span class="q">Count the words in a sentence and how often each word occurs</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The word count is the length of the split array. For occurrences, use a map of word → count.</p></div>
+<div><b>Steps</b><ol>
+<li>Lowercase first, so "Test" and "test" count as the same word.</li>
+<li><code>split("\\s+")</code> handles several spaces between words.</li>
+<li><code>merge(w, 1, Integer::sum)</code>: if <code>w</code> is new, store 1; otherwise add 1 to the old value.</li>
+<li><code>forEach((word, c) -&gt; …)</code> prints only the words with count &gt; 1.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"test the test and test the code"</code> → 7 words; test=3, the=2, and=1, code=1.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(k) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Ignore punctuation?</i> <code>text.replaceAll("[^a-zA-Z ]", "")</code> first.</li>
+<li><i>Most frequent word?</i> Find the entry with the highest value.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -302,6 +447,20 @@ public class WordCount {
   </div></details>
 
   <details class="qa"><summary><span class="q">Remove duplicate characters from a string (keep first occurrence)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Keep a "seen" flag for every character, and append a character only the first time you see it.</p></div>
+<div><b>Steps</b><ol>
+<li><code>boolean[256]</code> starts with every value <code>false</code> (Java's default).</li>
+<li>For each character: if it hasn't been seen, mark it seen and append it.</li>
+<li>Streams: <code>chars().distinct()</code> keeps the first occurrence of each code; map back to String and <code>joining()</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"programming"</code>: p r o g appended → r skipped → a m appended → m skipped → i n appended → g skipped → <code>"progamin"</code>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) extra space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Keep only characters that never repeat?</i> Count first (see the duplicates card), then append the ones with count == 1.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.stream.Collectors;
 
@@ -332,6 +491,22 @@ public class RemoveDuplicateChars {
   </div></details>
 
   <details class="qa"><summary><span class="q">Compress a string: "aaabbcdddd" → "a3b2c1d4"</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Walk the string and count each <b>run</b> of the same character. When the character changes, or the string ends, write the character followed by the run length.</p></div>
+<div><b>Steps</b><ol>
+<li><code>count = 1</code> for the first character.</li>
+<li>Loop <code>i</code> from 1 to <code>length</code> (inclusive). If <code>charAt(i)</code> equals the previous character → <code>count++</code>.</li>
+<li>Otherwise (a different character, or <code>i == length</code>) → append the previous character and <code>count</code>, then reset <code>count</code> to 1.</li>
+<li>Letting <code>i</code> reach <code>length</code> is what writes out the <b>last</b> run.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"aaabbc"</code>: i1 a=a (2), i2 a=a (3), i3 b≠a → "a3", i4 b=b (2), i5 c≠b → "a3b2", i6 end → "a3b2c1".</p></div>
+<div><b>Complexity</b><p>O(n) time, O(n) for the output.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Return the original if compression isn't shorter?</i> Compare the lengths at the end.</li>
+<li><i>Decompress "a12b3"?</i> Read a character, then read all following digits as a number.</li>
+</ul></div>
+</div>
+
 ```java
 public class StringCompression {
 
@@ -360,6 +535,21 @@ public class StringCompression {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the maximum occurring character</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Count while scanning, and keep track of the best so far, so one loop is enough.</p></div>
+<div><b>Steps</b><ol>
+<li>Skip spaces.</li>
+<li><code>count[ch]++</code>.</li>
+<li>If this count is now greater than <code>max</code>, update <code>max</code> and <code>maxChar</code>.</li>
+<li>Ties: the character that reached the max first wins, because the check is <code>&gt;</code>, not <code>&gt;=</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"test automation"</code>: t reaches 1, 2, 3, 4; a and o reach 2 → answer <b>t, 4 times</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>All characters tied for max?</i> After the loop, go through the array and print every char whose count == max.</li>
+</ul></div>
+</div>
+
 ```java
 public class MaxOccurringChar {
     public static void main(String[] args) {
@@ -382,6 +572,21 @@ public class MaxOccurringChar {
   </div></details>
 
   <details class="qa"><summary><span class="q">Count letters, digits, spaces and special characters</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Classify each character with the <code>Character</code> helper methods. The order of the checks matters: letter → digit → whitespace → everything else is "special".</p></div>
+<div><b>Steps</b><ol>
+<li><code>Character.isLetter(ch)</code> → letters++</li>
+<li><code>Character.isDigit(ch)</code> → digits++</li>
+<li><code>Character.isWhitespace(ch)</code> → spaces++</li>
+<li>Anything else → special++</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"Selenium 4.21 @ Hyd!"</code>: letters S,e,l,e,n,i,u,m,H,y,d = 11 · digits 4,2,1 = 3 · spaces 3 · special <code>. @ !</code> = 3.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Validate a password (at least 1 uppercase, 1 digit, 1 special, length ≥ 8)?</i> Same loop with boolean flags. This is a realistic SDET question, because you'll test such rules.</li>
+</ul></div>
+</div>
+
 ```java
 public class CharTypes {
     public static void main(String[] args) {
@@ -403,6 +608,19 @@ public class CharTypes {
   </div></details>
 
   <details class="qa"><summary><span class="q">Swap two strings without a third variable</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Join both strings into one, then cut each original back out using their lengths.</p></div>
+<div><b>Steps</b><ol>
+<li><code>a = a + b</code> → <code>"HelloWorld"</code> (10 chars).</li>
+<li><code>b = a.substring(0, a.length() - b.length())</code> → first 10 − 5 = 5 chars → <code>"Hello"</code> (the old a).</li>
+<li><code>a = a.substring(b.length())</code> → from index 5 to the end → <code>"World"</code> (the old b).</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n) time; creates new String objects, because Strings are immutable.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Why does this work at all?</i> Because <code>substring</code> uses the length of the <b>other</b> string, which we still know.</li>
+</ul></div>
+</div>
+
 ```java
 public class SwapStrings {
     public static void main(String[] args) {
@@ -417,6 +635,21 @@ public class SwapStrings {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check balanced brackets: "{[()()]}"</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The bracket opened last must be closed first, which is last-in, first-out, so use a <b>stack</b>. Push every opening bracket. On a closing bracket, pop and check that it's the matching pair.</p></div>
+<div><b>Steps</b><ol>
+<li>Opening <code>( [ {</code> → <code>push</code>.</li>
+<li>Closing bracket with an empty stack → <code>false</code> (nothing to close).</li>
+<li>Pop and compare: <code>)</code> must pop <code>(</code>, and so on.</li>
+<li>At the end the stack must be empty; otherwise something was left open.</li>
+</ol></div>
+<div><b>Dry run</b><p><code>"{[()]}"</code>: push { [ ( → <code>)</code> pops ( ✓ → <code>]</code> pops [ ✓ → <code>}</code> pops { ✓ → empty → true. <code>"([)]"</code>: push ( [ → <code>)</code> pops [ ✗ → false.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(n) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Only round brackets?</i> A counter is enough: +1 for <code>(</code>, −1 for <code>)</code>; it must never go negative and must end at 0.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -452,6 +685,22 @@ public class BalancedBrackets {
   <h3 class="sub">Arrays</h3>
 
   <details class="qa"><summary><span class="q">Find the largest and second largest number (one pass)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Scan once and keep two variables: the biggest and the second biggest seen so far. When a new biggest arrives, the old biggest moves down to second.</p></div>
+<div><b>Steps</b><ol>
+<li>Start both at <code>Integer.MIN_VALUE</code> (smaller than any real input).</li>
+<li><code>n &gt; first</code> → <code>second = first; first = n;</code></li>
+<li>Else if <code>n &gt; second &amp;&amp; n != first</code> → <code>second = n</code>. The <code>!= first</code> stops a duplicate max (35, 35) from becoming second.</li>
+<li>If <code>second</code> is still <code>MIN_VALUE</code> at the end, all values were equal and there's no second largest.</li>
+</ol></div>
+<div><b>Dry run</b><p>12 → f12 · 35 → f35 s12 · 1 no · 10 no · 34 → s34 · 35 equals first, skip · 1 no → <b>35, 34</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space. Sorting is O(n log n), and it breaks on duplicates unless you dedupe first.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Kth largest?</i> A <code>PriorityQueue</code> (min-heap) of size k, or sort the distinct values.</li>
+<li><i>Second smallest?</i> Flip the comparisons and start at <code>Integer.MAX_VALUE</code>.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -482,6 +731,21 @@ public class SecondLargest {
   </div></details>
 
   <details class="qa"><summary><span class="q">Remove duplicates from an array (unsorted with a Set, sorted in place without)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><b>Unsorted:</b> a <code>LinkedHashSet</code> drops repeats automatically and keeps the order. <b>Sorted:</b> duplicates sit next to each other, so copy each <i>new</i> value forward using two pointers. No extra memory needed.</p></div>
+<div><b>Steps</b><ol>
+<li><code>k</code> marks the end of the "unique" part (starts at index 0).</li>
+<li><code>i</code> scans from index 1.</li>
+<li>When <code>b[i] != b[k]</code>, a new value was found: <code>k++</code>, then <code>b[k] = b[i]</code>.</li>
+<li>Indexes 0..k now hold the unique values.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1,1,2,3,3,3,7]: k=0 (1) · i2: 2 → k1 · i3: 3 → k2 · i6: 7 → k3 → <b>1 2 3 7</b>.</p></div>
+<div><b>Complexity</b><p>Set: O(n) time, O(n) space. Two pointers: O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Unsorted and no collections?</i> Sort it first and then use two pointers (O(n log n)), or nested loops (O(n²)).</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -509,6 +773,20 @@ public class RemoveDuplicatesArray {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the duplicate elements in an array</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>Set.add()</code> returns <code>false</code> for something already in the set, so that's a duplicate. Without collections, compare each element with the ones before it (already reported?) and after it (repeated?).</p></div>
+<div><b>Steps</b><ol>
+<li>Set way: <code>if (!seen.add(n)) dups.add(n);</code>. A second set stops a value seen 3 times from being reported twice.</li>
+<li>Loop way: for each <code>i</code>, check indexes <code>0..i-1</code>. If the value is there, it was already handled, so skip it.</li>
+<li>Otherwise look ahead in <code>i+1..end</code>; on the first match, print it and <code>break</code>.</li>
+</ol></div>
+<div><b>Complexity</b><p>Set: O(n). Nested loops: O(n²) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>How many times each?</i> A HashMap of counts.</li>
+<li><i>Values are in the range 1..n?</i> Mark visited by flipping <code>a[|v|-1]</code> negative (O(1) space trick).</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -542,6 +820,22 @@ public class FindDuplicates {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find the missing number in 1..n</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The sum of 1..n is known in advance: <code>n(n+1)/2</code>. Subtract the actual sum and what's left is the missing number. The XOR version uses <code>x ^ x = 0</code>: XOR all of 1..n with all the elements, and only the missing one survives.</p></div>
+<div><b>Steps</b><ol>
+<li><code>n = length + 1</code>, because one number is missing.</li>
+<li><code>expected = n * (n + 1) / 2</code>.</li>
+<li><code>actual</code> = sum of the array.</li>
+<li>missing = <code>expected - actual</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1,2,4,5,6]: n = 6 → expected 21, actual 18 → <b>3</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Several numbers missing?</i> A <code>boolean[n+1]</code> "present" array, then print the indexes still false.</li>
+<li><i>Overflow for big n?</i> Use <code>long</code> or the XOR version.</li>
+</ul></div>
+</div>
+
 ```java
 public class MissingNumber {
     public static void main(String[] args) {
@@ -563,6 +857,20 @@ public class MissingNumber {
   </div></details>
 
   <details class="qa"><summary><span class="q">Two sum: find indices of two numbers that add up to a target</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>For each number, the partner you need is <code>target − number</code>. A HashMap of "values seen so far → index" tells you in O(1) whether that partner has already appeared.</p></div>
+<div><b>Steps</b><ol>
+<li><code>need = target - nums[i]</code>.</li>
+<li>If <code>need</code> is in the map → the answer is <code>[map.get(need), i]</code>.</li>
+<li>Otherwise store <code>nums[i] → i</code> and move on.</li>
+</ol></div>
+<div><b>Dry run</b><p>[2,7,11,15], target 9: i0 needs 7 → not seen, store 2 · i1 needs 2 → seen at 0 → <b>[0, 1]</b>.</p></div>
+<div><b>Complexity</b><p>HashMap: O(n) time, O(n) space. Brute force with two loops: O(n²) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Array is sorted?</i> Two pointers from both ends: move <code>left</code> right if the sum is too small, <code>right</code> left if too big (O(1) space).</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -595,6 +903,22 @@ public class TwoSum {
   </div></details>
 
   <details class="qa"><summary><span class="q">Sort an array without <code>Arrays.sort()</code> (bubble sort)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Compare each pair of neighbours and swap them if they're in the wrong order. After each full pass, the largest remaining value has "bubbled" to the end, so the next pass can stop one place earlier.</p></div>
+<div><b>Steps</b><ol>
+<li>The outer loop counts passes (<code>i</code>).</li>
+<li>The inner loop compares <code>a[j]</code> and <code>a[j+1]</code> up to <code>length - 1 - i</code>; the last <code>i</code> items are already in place.</li>
+<li>Swap with a <code>temp</code> variable if <code>a[j] &gt; a[j+1]</code>.</li>
+<li>If a whole pass makes no swaps, the array is sorted → <code>break</code> early.</li>
+</ol></div>
+<div><b>Dry run</b><p>[5,1,4,2,8] → pass 1: [1,4,2,5,8] → pass 2: [1,2,4,5,8] → pass 3: no swaps → stop.</p></div>
+<div><b>Complexity</b><p>O(n²) worst and average; O(n) best (already sorted); O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>What does <code>Arrays.sort</code> use?</i> Dual-pivot quicksort for primitives, TimSort (stable) for objects: O(n log n).</li>
+<li><i>Selection sort?</i> Each pass finds the minimum and swaps it to the front: one swap per pass.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.Arrays;
 
@@ -621,6 +945,20 @@ public class BubbleSort {
   </div></details>
 
   <details class="qa"><summary><span class="q">Move all zeros to the end (keep order of the others)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Copy every non-zero value to the next free slot at the front, then fill the remaining slots with zeros. The non-zeros keep their order.</p></div>
+<div><b>Steps</b><ol>
+<li><code>pos</code> = the next free slot at the front (starts at 0).</li>
+<li>For each non-zero <code>a[i]</code>: <code>a[pos++] = a[i]</code>.</li>
+<li>Fill <code>a[pos..end]</code> with 0.</li>
+</ol></div>
+<div><b>Dry run</b><p>[0,1,0,3,12] → front becomes 1, 3, 12 (pos = 3) → fill → <b>[1,3,12,0,0]</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Zeros to the front?</i> Same idea scanning from the end.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.Arrays;
 
@@ -639,6 +977,22 @@ public class MoveZeros {
   </div></details>
 
   <details class="qa"><summary><span class="q">Reverse an array in place, and rotate it by k</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Rotating right by k means the last k elements move to the front. Trick: reverse the whole array, then reverse the first k elements and the rest separately.</p></div>
+<div><b>Steps</b><ol>
+<li><code>k = k % length</code>: rotating by the full length changes nothing (and k may be larger than the length).</li>
+<li>Reverse everything.</li>
+<li>Reverse indexes <code>0..k-1</code>.</li>
+<li>Reverse indexes <code>k..end</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1..7], k = 3 → [7,6,5,4,3,2,1] → [5,6,7, 4,3,2,1] → <b>[5,6,7,1,2,3,4]</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Easier way with extra memory?</i> <code>out[(i + k) % n] = a[i]</code>.</li>
+<li><i>Rotate left by k?</i> Same as rotating right by <code>n - k</code>.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.Arrays;
 
@@ -675,6 +1029,20 @@ public class RotateArray {
   </div></details>
 
   <details class="qa"><summary><span class="q">Merge two sorted arrays into one sorted array</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Both arrays are sorted, so the smallest remaining value is always at the front of one of them. Compare the two fronts, take the smaller, and advance that pointer.</p></div>
+<div><b>Steps</b><ol>
+<li>Pointers <code>i</code> (into a), <code>j</code> (into b), <code>k</code> (into output).</li>
+<li>While both arrays still have elements: copy the smaller one and advance its pointer.</li>
+<li>Copy whatever is left in the array that isn't finished.</li>
+</ol></div>
+<div><b>Dry run</b><p>[1,4,7] + [2,3,8,10] → 1, 2, 3, 4, 7 → a is done → copy 8, 10.</p></div>
+<div><b>Complexity</b><p>O(n + m) time and space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Where else is this used?</i> It's the "merge" step of merge sort.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.Arrays;
 
@@ -695,6 +1063,20 @@ public class MergeSorted {
   </div></details>
 
   <details class="qa"><summary><span class="q">Maximum subarray sum (Kadane's algorithm)</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>At each position, decide whether it's better to <b>extend</b> the current subarray or <b>start fresh</b> here. If the running sum has gone below the current element, the past only hurts, so restart.</p></div>
+<div><b>Steps</b><ol>
+<li><code>current = max(a[i], current + a[i])</code>.</li>
+<li><code>best = max(best, current)</code>.</li>
+<li>Start both at <code>a[0]</code> (not 0), so an all-negative array returns its largest value.</li>
+</ol></div>
+<div><b>Dry run</b><p>-2, 1, -3, 4, -1, 2, 1, -5, 4 → current: -2, 1, -2, 4, 3, 5, <b>6</b>, 1, 5 → best = 6.</p></div>
+<div><b>Complexity</b><p>O(n) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Return the subarray itself?</i> Remember the start index when you restart, and the end index when <code>best</code> improves.</li>
+</ul></div>
+</div>
+
 ```java
 public class MaxSubarray {
     public static void main(String[] args) {
@@ -712,6 +1094,19 @@ public class MaxSubarray {
   </div></details>
 
   <details class="qa"><summary><span class="q">Find common elements of two arrays</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Put one array into a <code>HashSet</code> for fast lookup, then walk the other array and keep the values the set contains.</p></div>
+<div><b>Steps</b><ol>
+<li>Build <code>setA</code> from array a.</li>
+<li>For each n in b: <code>if (setA.contains(n)) common.add(n)</code>. A Set result stops 5 from being reported twice.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(n + m) time, O(n) space. Nested loops: O(n·m).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Both sorted, no collections?</i> Two pointers: move the smaller one; when equal, record the value and move both.</li>
+<li><i>Union?</i> <code>addAll</code> both into one Set.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 
@@ -736,6 +1131,23 @@ public class CommonElements {
   <h3 class="sub">Numbers</h3>
 
   <details class="qa"><summary><span class="q">Fibonacci series (iterative and recursive)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Each number is the sum of the two before it (0, 1, 1, 2, 3, 5…). Keep only the last two values and slide them forward.</p></div>
+<div><b>Steps</b><ol>
+<li><code>a = 0, b = 1</code>.</li>
+<li>Print <code>a</code>.</li>
+<li><code>next = a + b; a = b; b = next;</code></li>
+<li>Repeat <code>count</code> times.</li>
+<li>The recursive version: <code>fib(n) = fib(n-1) + fib(n-2)</code>, with base case <code>n &lt;= 1 → n</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>(0,1) print 0 → (1,1) print 1 → (1,2) print 1 → (2,3) print 2 → (3,5) print 3 → …</p></div>
+<div><b>Complexity</b><p>Iterative: O(n) time, O(1) space. Recursive: O(2ⁿ), because <code>fib(n-2)</code> is recalculated again and again.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Make recursion fast?</i> Memoization: store each result in an array or map the first time it's computed (O(n)).</li>
+<li><i>Print all Fibonacci numbers below 100?</i> <code>while (a &lt; 100)</code> instead of counting.</li>
+</ul></div>
+</div>
+
 ```java
 public class Fibonacci {
 
@@ -764,6 +1176,21 @@ public class Fibonacci {
   </div></details>
 
   <details class="qa"><summary><span class="q">Check prime, and print primes in a range</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A prime has no divisors except 1 and itself. You only need to try divisors up to √n: if n = a × b, at least one of a or b is ≤ √n.</p></div>
+<div><b>Steps</b><ol>
+<li><code>n &lt; 2</code> → not prime (0 and 1 aren't prime).</li>
+<li>Try <code>i</code> from 2 while <code>i * i &lt;= n</code>. The <code>(long)</code> cast avoids int overflow for very large n.</li>
+<li><code>n % i == 0</code> → found a divisor → not prime.</li>
+<li>Loop finished without a divisor → prime.</li>
+</ol></div>
+<div><b>Dry run</b><p>29: try 2, 3, 4, 5 (5×5 = 25 ≤ 29; 6×6 = 36 &gt; 29 stops) → none divide → <b>prime</b>.</p></div>
+<div><b>Complexity</b><p>O(√n) per number.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>All primes up to 1,000,000?</i> Sieve of Eratosthenes: cross out the multiples of each prime (O(n log log n)).</li>
+</ul></div>
+</div>
+
 ```java
 public class PrimeNumbers {
 
@@ -788,6 +1215,21 @@ public class PrimeNumbers {
   </div></details>
 
   <details class="qa"><summary><span class="q">Factorial (iterative, recursive, and for large n)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>n! = n × (n−1) × … × 1. Either loop and multiply, or recurse with the base case 0! = 1! = 1.</p></div>
+<div><b>Steps</b><ol>
+<li>Iterative: <code>result = 1</code>, multiply by 2, 3, … n.</li>
+<li>Recursive: <code>n * recursive(n - 1)</code> until <code>n &lt;= 1</code>.</li>
+<li>BigInteger: same loop, but <code>multiply()</code> on objects with no size limit.</li>
+</ol></div>
+<div><b>Dry run</b><p>5! = 1×2 = 2 → ×3 = 6 → ×4 = 24 → ×5 = <b>120</b>.</p></div>
+<div><b>Complexity</b><p>O(n) time. Recursion also uses O(n) stack (very large n → <code>StackOverflowError</code>).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Overflow?</i> <code>int</code> overflows after 12!, <code>long</code> after 20!, so use <code>BigInteger</code>.</li>
+<li><i>Negative input?</i> <code>throw new IllegalArgumentException("n must be ≥ 0")</code>.</li>
+</ul></div>
+</div>
+
 ```java
 import java.math.BigInteger;
 
@@ -819,6 +1261,22 @@ public class Factorial {
   </div></details>
 
   <details class="qa"><summary><span class="q">Armstrong number (153 = 1³ + 5³ + 3³)</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A number is Armstrong if the sum of its digits, each raised to the power of the <b>number of digits</b>, equals the number itself.</p></div>
+<div><b>Steps</b><ol>
+<li><code>digits = String.valueOf(n).length()</code>.</li>
+<li><code>temp % 10</code> takes the last digit; add <code>digit^digits</code> to the sum.</li>
+<li><code>temp /= 10</code> drops the last digit; repeat until <code>temp</code> is 0.</li>
+<li>Compare the sum with the original <code>n</code>. That's why we worked on a copy, <code>temp</code>.</li>
+</ol></div>
+<div><b>Dry run</b><p>153 (3 digits): 3³ = 27, 5³ = 125, 1³ = 1 → 27 + 125 + 1 = 153 ✓.</p></div>
+<div><b>Complexity</b><p>O(d), where d is the number of digits.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Armstrong numbers up to 1000?</i> 1–9, 153, 370, 371, 407.</li>
+<li><i>Avoid <code>Math.pow</code> (it returns a double)?</i> Multiply in a small loop.</li>
+</ul></div>
+</div>
+
 ```java
 public class Armstrong {
 
@@ -843,6 +1301,22 @@ public class Armstrong {
   </div></details>
 
   <details class="qa"><summary><span class="q">Reverse a number and check palindrome number</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p><code>% 10</code> gives the last digit; <code>/ 10</code> removes it. Build the reversed number by shifting it one place left (× 10) and adding the digit.</p></div>
+<div><b>Steps</b><ol>
+<li><code>rev = rev * 10 + n % 10;</code></li>
+<li><code>n /= 10;</code></li>
+<li>Repeat until <code>n == 0</code>.</li>
+<li>A palindrome number equals its own reverse.</li>
+</ol></div>
+<div><b>Dry run</b><p>123 → rev 3, n 12 → rev 32, n 1 → rev 321, n 0 → <b>321</b>.</p></div>
+<div><b>Complexity</b><p>O(d) time, O(1) space.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Overflow?</i> Before multiplying, check <code>rev &gt; Integer.MAX_VALUE / 10</code>, or use <code>long</code>.</li>
+<li><i>Using strings?</i> <code>new StringBuilder(String.valueOf(n)).reverse()</code>, but they usually want the math.</li>
+</ul></div>
+</div>
+
 ```java
 public class ReverseNumber {
 
@@ -866,6 +1340,20 @@ public class ReverseNumber {
   </div></details>
 
   <details class="qa"><summary><span class="q">Swap two numbers without a temp variable</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Arithmetic: keep the total in <code>a</code>, then subtract to recover each original. XOR: <code>x ^ y ^ y = x</code>, so XOR-ing twice gives the value back.</p></div>
+<div><b>Steps</b><ol>
+<li><code>a = a + b</code> → 30 (the total).</li>
+<li><code>b = a - b</code> → 30 − 20 = 10 (the old a).</li>
+<li><code>a = a - b</code> → 30 − 10 = 20 (the old b).</li>
+</ol></div>
+<div><b>Complexity</b><p>O(1).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Risk of the + version?</i> <code>a + b</code> can overflow for big ints; XOR can't.</li>
+<li><i>One-liner?</i> <code>b = a + b - (a = b);</code>, but readability counts more in interviews.</li>
+</ul></div>
+</div>
+
 ```java
 public class SwapNumbers {
     public static void main(String[] args) {
@@ -886,6 +1374,18 @@ public class SwapNumbers {
   </div></details>
 
   <details class="qa"><summary><span class="q">Sum of digits, count of digits, FizzBuzz and other quick ones</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>Five small classics in one program; each uses one simple trick.</p></div>
+<div><b>Steps</b><ul>
+<li><b>Sum and count of digits:</b> the same <code>% 10</code> / <code>/ 10</code> loop as reversing a number.</li>
+<li><b>FizzBuzz:</b> check 15 <b>first</b> (divisible by both 3 and 5), then 3, then 5. Checking 3 first would print "Fizz" for 15.</li>
+<li><b>Single number:</b> XOR cancels pairs (<code>x ^ x = 0</code>, <code>x ^ 0 = x</code>), so only the unpaired value remains.</li>
+<li><b>Leap year:</b> divisible by 4 but not by 100, <b>unless</b> divisible by 400 (2000 leap, 1900 not).</li>
+<li><b>1..n without a loop:</b> recursion. Call <code>printUpTo(n-1)</code> first, then print <code>n</code>, so the numbers come out in ascending order as the calls return.</li>
+</ul></div>
+<div><b>Complexity</b><p>All are O(n) or O(d), with O(1) extra space; the recursion uses O(n) stack.</p></div>
+</div>
+
 ```java
 public class QuickOnes {
     public static void main(String[] args) {
@@ -930,6 +1430,22 @@ public class QuickOnes {
   <h3 class="sub">Patterns</h3>
 
   <details class="qa"><summary><span class="q">Star and number patterns: triangle, pyramid, Floyd's triangle</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>The outer loop is <b>rows</b>; the inner loops decide <b>what goes on each row</b>. Work out the formula linking the row number <code>i</code> to how many spaces and stars it needs.</p></div>
+<div><b>Steps</b><ul>
+<li><b>Right triangle:</b> row i has i stars.</li>
+<li><b>Pyramid:</b> row i has <code>(n - i)</code> spaces, then i <code>"* "</code>. The space after each star centres it.</li>
+<li><b>Inverted:</b> the outer loop runs from n down to 1.</li>
+<li><b>Floyd's triangle:</b> one counter <code>num</code> keeps increasing across all rows.</li>
+</ul></div>
+<div><b>Dry run</b><p>Pyramid, n = 4: row 1 → 3 spaces + 1 star; row 2 → 2 + 2; row 3 → 1 + 3; row 4 → 0 + 4.</p></div>
+<div><b>Complexity</b><p>O(n²) characters printed.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Diamond?</i> A pyramid followed by an inverted pyramid of n−1 rows.</li>
+<li><i>Hollow square?</i> Print <code>*</code> only when <code>i==1 || i==n || j==1 || j==n</code>, otherwise a space.</li>
+</ul></div>
+</div>
+
 ```java
 public class Patterns {
     public static void main(String[] args) {
@@ -975,6 +1491,20 @@ public class Patterns {
   <h3 class="sub">Collections &amp; Java 8 streams</h3>
 
   <details class="qa"><summary><span class="q">Sort a HashMap by value</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A <code>HashMap</code> has no order, so you sort its <b>entries</b> (key-value pairs): either in a list, or by streaming them into a <code>LinkedHashMap</code>, which remembers insertion order.</p></div>
+<div><b>Steps</b><ol>
+<li><code>new ArrayList&lt;&gt;(map.entrySet())</code> copies the entries into a sortable list.</li>
+<li><code>Map.Entry.comparingByValue()</code> compares by value; wrapping it with <code>Comparator.reverseOrder()</code> makes it descending.</li>
+<li>Streams: <code>sorted(...)</code>, then <code>toMap(key, value, (x, y) -&gt; x, LinkedHashMap::new)</code>. The third argument resolves duplicate keys (there won't be any here), and the fourth picks <code>LinkedHashMap</code> so the sorted order is kept. A plain <code>toMap</code> would give a HashMap and lose the order.</li>
+</ol></div>
+<div><b>Complexity</b><p>O(k log k) for k entries.</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>Top 3 only?</i> Add <code>.limit(3)</code>.</li>
+<li><i>Sort by value, then by key?</i> <code>comparingByValue().thenComparing(Map.Entry.comparingByKey())</code> (you may need explicit type arguments).</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 import java.util.stream.Collectors;
@@ -1006,6 +1536,26 @@ public class SortMapByValue {
   </div></details>
 
   <details class="qa"><summary><span class="q">Java 8 streams practice: filter, sum, second highest, group by, max salary</span><span class="t hot">Senior panels love this</span><span class="t med">Medium</span></summary><div class="a">
+<div class="explain">
+<div><b>Idea</b><p>A stream is a pipeline: a <b>source</b> (list) → <b>intermediate</b> steps (<code>filter</code>, <code>map</code>, <code>sorted</code>, <code>distinct</code>), which are lazy → one <b>terminal</b> step (<code>collect</code>, <code>sum</code>, <code>max</code>, <code>count</code>) that runs everything and gives the result.</p></div>
+<div><b>Line by line</b><ul>
+<li><b>evens</b>: <code>filter</code> keeps items where <code>n % 2 == 0</code>.</li>
+<li><b>sum</b>: <code>mapToInt</code> turns <code>Integer</code> objects into primitive ints, so <code>sum()</code> is available.</li>
+<li><b>secondHighest</b>: <code>distinct</code> → sort descending → <code>skip(1)</code> drops the highest → <code>findFirst</code>.</li>
+<li><b>dups</b>: <code>!seen.add(n)</code> is true for values already seen. It uses an outside set: fine in a sequential stream, unsafe in a parallel one (say so).</li>
+<li><b>top</b>: <code>max(Comparator.comparingDouble(Employee::salary))</code>.</li>
+<li><b>namesByDept</b>: <code>groupingBy(dept)</code>, with a downstream <code>mapping(name, toList())</code> that keeps only the names.</li>
+<li><b>avgByDept</b>: <code>groupingBy</code> + <code>averagingDouble</code>.</li>
+<li><b>namesWithA</b>: <code>map</code> to name → <code>filter</code> startsWith → <code>sorted</code>.</li>
+</ul></div>
+<div><b>Complexity</b><p>Each pipeline is O(n), except those with <code>sorted</code>, which are O(n log n).</p></div>
+<div><b>Follow-ups</b><ul>
+<li><i>map vs flatMap?</i> <code>flatMap</code> flattens nested collections: <code>List&lt;List&lt;String&gt;&gt;</code> → a stream of String.</li>
+<li><i>partitioningBy?</i> Splits into exactly two groups, true and false (e.g. pass vs fail).</li>
+<li><i>Can a stream be reused?</i> No. It throws <code>IllegalStateException</code>, so create a new one.</li>
+</ul></div>
+</div>
+
 ```java
 import java.util.*;
 import java.util.stream.Collectors;

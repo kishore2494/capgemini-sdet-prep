@@ -529,3 +529,24 @@ pre.code .lang {
   .qa { break-inside: avoid; box-shadow: none; }
   pre.code { break-inside: avoid; }
 }
+
+/* ---------- "How it works" explanation blocks ---------- */
+.explain {
+  border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg);
+  margin: 14px 0 16px; overflow: hidden;
+}
+.explain::before {
+  content: "How it works"; display: block; padding: 8px 14px;
+  font: 600 11.5px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--good); background: var(--good-soft); border-bottom: 1px solid var(--line);
+}
+.explain > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 15px; }
+.explain > div:first-child { border-top: 0; }
+.explain > div > b { font: 600 11.5px/1.9 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--accent-ink); }
+.explain p, .explain ol, .explain ul { margin: 0; }
+.explain ol, .explain ul { padding-left: 1.2em; }
+.explain li { margin: .2em 0; }
+.explain pre.code { margin: 8px 0 0; }
+@media (max-width: 640px) {
+  .explain > div { grid-template-columns: 1fr; gap: 2px; }
+}
