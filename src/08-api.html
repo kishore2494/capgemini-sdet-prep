@@ -1,0 +1,414 @@
+
+<!-- ===================== 10 API / GRAPHQL / SPRING ===================== -->
+<section class="sec" id="api" data-short="API · GraphQL · Spring">
+  <div class="eyebrow">Section 10 · Technical round</div>
+  <h2>API testing: REST, GraphQL, Spring clients, microservices</h2>
+  <p class="lead">Job 1 wants REST Assured / Postman / Karate. Job 2 wants REST and GraphQL, Spring Framework for API clients, and microservices / cloud-native testing. Be ready to write a REST Assured test from memory and to explain how testing GraphQL differs.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">REST fundamentals</h3>
+
+  <details class="qa"><summary><span class="q">HTTP methods; PUT vs PATCH vs POST; what does idempotent mean?</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Method</th><th>Purpose</th><th>Idempotent</th><th>Safe</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET</code></td><td>read a resource</td><td class="c yes">yes</td><td class="c yes">yes</td></tr>
+        <tr><td><code>POST</code></td><td>create, or trigger an action</td><td class="c no">no</td><td class="c no">no</td></tr>
+        <tr><td><code>PUT</code></td><td><b>replace</b> the whole resource (or create at a known id)</td><td class="c yes">yes</td><td class="c no">no</td></tr>
+        <tr><td><code>PATCH</code></td><td><b>partially</b> update some fields</td><td class="c no">not guaranteed</td><td class="c no">no</td></tr>
+        <tr><td><code>DELETE</code></td><td>remove</td><td class="c yes">yes</td><td class="c no">no</td></tr>
+        <tr><td><code>HEAD</code> / <code>OPTIONS</code></td><td>headers only / allowed methods (CORS preflight)</td><td class="c yes">yes</td><td class="c yes">yes</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Idempotent</b>: calling it once or ten times leaves the server in the same state. Two identical <code>POST /orders</code> create two orders; two identical <code>PUT /orders/7</code> leave order 7 the same. <b>Safe</b>: it doesn't change anything.</p>
+    <p>Also know: <b>path param</b> identifies a resource (<code>/users/42</code>); <b>query param</b> filters or paginates (<code>/users?role=qa&amp;page=2</code>); <code>Content-Type</code> is the format of the body you <i>send</i>; <code>Accept</code> is the format you want <i>back</i>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">HTTP status codes you must know (401 vs 403 is a favourite)</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Code</th><th>Meaning</th><th>Code</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>200</code></td><td>OK</td><td><code>400</code></td><td>Bad Request: malformed or invalid input</td></tr>
+        <tr><td><code>201</code></td><td>Created (POST); often a <code>Location</code> header</td><td><code>401</code></td><td>Unauthorized: <b>not authenticated</b> (no or bad token)</td></tr>
+        <tr><td><code>202</code></td><td>Accepted: processing asynchronously</td><td><code>403</code></td><td>Forbidden: authenticated but <b>not allowed</b></td></tr>
+        <tr><td><code>204</code></td><td>No Content (typical for DELETE)</td><td><code>404</code></td><td>Not Found</td></tr>
+        <tr><td><code>301</code> / <code>302</code></td><td>Moved permanently / temporarily</td><td><code>405</code></td><td>Method Not Allowed</td></tr>
+        <tr><td><code>304</code></td><td>Not Modified (cache)</td><td><code>409</code></td><td>Conflict (duplicate, version clash)</td></tr>
+        <tr><td><code>500</code></td><td>Internal Server Error</td><td><code>415</code></td><td>Unsupported Media Type (wrong Content-Type)</td></tr>
+        <tr><td><code>502</code></td><td>Bad Gateway (upstream returned an invalid response)</td><td><code>422</code></td><td>Unprocessable Entity (validation failed)</td></tr>
+        <tr><td><code>503</code></td><td>Service Unavailable</td><td><code>429</code></td><td>Too Many Requests (rate limit)</td></tr>
+        <tr><td><code>504</code></td><td>Gateway Timeout</td><td></td><td></td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What do you validate in an API test? Which negative cases do you write?</span><span class="t hot">Very common</span></summary><div class="a">
+    <div class="grid2">
+      <div>
+        <h4>Positive checks</h4>
+        <ul>
+          <li>Status code</li>
+          <li>Body values and data types</li>
+          <li><b>JSON schema</b> (structure, required fields)</li>
+          <li>Headers: <code>Content-Type</code>, caching, security headers</li>
+          <li>Response time (SLA)</li>
+          <li>Business rules and side effects (DB row, event published, email sent)</li>
+          <li>Pagination, sorting and filtering</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Negative and edge cases</h4>
+        <ul>
+          <li>Missing or invalid required fields, wrong types, boundary values</li>
+          <li>No token (401), wrong role (403), expired token</li>
+          <li><b>User A reading user B's data</b> (IDOR)</li>
+          <li>Unknown id (404), duplicate create (409), wrong method (405)</li>
+          <li>Wrong <code>Content-Type</code> (415), oversized payload</li>
+          <li>Special characters, SQL/script injection strings</li>
+          <li>Rate limiting (429), idempotency of retries</li>
+        </ul>
+      </div>
+    </div>
+  </div></details>
+
+  <h3 class="sub">REST Assured (Java)</h3>
+
+  <details class="qa"><summary><span class="q">Write a REST Assured test: create a resource, then fetch it</span><span class="t hot">Live coding</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.*;
+
+public class BookingApiTest {
+
+    @BeforeClass
+    public void setUp() {
+        RestAssured.baseURI = ConfigReader.get("apiBaseUrl");
+    }
+
+    @Test
+    public void createAndFetchBooking() {
+        String body = """
+                { "guest": "Asha", "nights": 2, "paid": true }
+                """;
+
+        int id =
+            given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "Bearer " + TokenManager.getToken())
+                .body(body)
+                .log().ifValidationFails()
+            .when()
+                .post("/bookings")
+            .then()
+                .statusCode(201)
+                .body("guest", equalTo("Asha"))
+                .body("nights", equalTo(2))
+                .time(lessThan(2000L))                 // response time in ms
+                .extract().path("id");
+
+        given()
+            .header("Authorization", "Bearer " + TokenManager.getToken())
+            .pathParam("id", id)
+        .when()
+            .get("/bookings/{id}")
+        .then()
+            .statusCode(200)
+            .body("id", equalTo(id))
+            .body("paid", is(true));
+    }
+}
+```
+    <p><b>Explain the structure:</b> <code>given()</code> is the request (headers, params, body, auth), <code>when()</code> is the HTTP call, <code>then()</code> holds assertions with Hamcrest matchers and GPath expressions (<code>"items[0].name"</code>, <code>"items.size()"</code>, <code>"items.findAll { it.price &gt; 100 }.name"</code>), and <code>extract()</code> pulls values out for the next request.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you structure an API framework? (spec builders, POJOs, schema validation)</span><span class="t hot">Senior must-know</span></summary><div class="a">
+```java
+// ---------- Specs.java: shared request/response rules ----------
+public final class Specs {
+    private Specs() {}
+
+    public static RequestSpecification request() {
+        return new RequestSpecBuilder()
+                .setBaseUri(ConfigReader.get("apiBaseUrl"))
+                .setContentType(ContentType.JSON)
+                .addHeader("Authorization", "Bearer " + TokenManager.getToken())
+                .log(LogDetail.URI)
+                .build();
+    }
+
+    public static ResponseSpecification ok() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(200)
+                .expectContentType(ContentType.JSON)
+                .expectResponseTime(lessThan(3000L))
+                .build();
+    }
+}
+
+// ---------- Booking.java: a POJO / record that Jackson (de)serialises ----------
+public record Booking(Integer id, String guest, int nights, boolean paid) {}
+
+// ---------- test ----------
+Booking created = given().spec(Specs.request())
+        .body(new Booking(null, "Asha", 2, true))      // serialised to JSON
+    .when().post("/bookings")
+    .then().statusCode(201)
+        .extract().as(Booking.class);                  // JSON back into an object
+Assert.assertEquals(created.guest(), "Asha");
+
+// JSON schema validation (rest-assured json-schema-validator module)
+given().spec(Specs.request())
+    .when().get("/bookings/" + created.id())
+    .then().spec(Specs.ok())
+        .body(matchesJsonSchemaInClasspath("schemas/booking.json"));
+```
+    <ul>
+      <li>Layers: <b>config</b> (env URLs) → <b>auth</b> (TokenManager) → <b>specs</b> → <b>service clients</b> (<code>BookingClient.create()</code>, one method per endpoint) → <b>models</b> (POJOs/records) → <b>tests</b> (TestNG) → <b>reporting</b> (Allure / ReportPortal filters log every request and response).</li>
+      <li>Test data builders or Faker for unique data; clean up what you create.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Authentication: Basic, Bearer, API key, OAuth 2.0. How do you avoid fetching a token in every test?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Basic</b>: <code>Authorization: Basic base64(user:pass)</code>; REST Assured <code>.auth().preemptive().basic(u, p)</code>.</li>
+      <li><b>API key</b>: a header such as <code>x-api-key</code> or a query parameter.</li>
+      <li><b>Bearer / JWT</b>: <code>Authorization: Bearer &lt;token&gt;</code>. A JWT has a header, a payload (claims: user, roles, expiry) and a signature.</li>
+      <li><b>OAuth 2.0</b>: <i>client credentials</i> (service to service, the usual choice for test automation), <i>authorization code + PKCE</i> (users in browsers), refresh tokens.</li>
+    </ul>
+```java
+public final class TokenManager {
+    private static String token;
+    private static Instant expiresAt = Instant.EPOCH;
+
+    public static synchronized String getToken() {              // thread-safe for parallel runs
+        if (Instant.now().isAfter(expiresAt.minusSeconds(60))) {  // refresh 1 minute early
+            Response r = given()
+                    .contentType(ContentType.URLENC)
+                    .formParam("grant_type", "client_credentials")
+                    .formParam("client_id", System.getenv("CLIENT_ID"))
+                    .formParam("client_secret", System.getenv("CLIENT_SECRET"))
+                    .post(ConfigReader.get("tokenUrl"));
+            r.then().statusCode(200);
+            token = r.path("access_token");
+            int expiresIn = r.path("expires_in");
+            expiresAt = Instant.now().plusSeconds(expiresIn);
+        }
+        return token;
+    }
+}
+```
+    <p>Secrets come from CI secret variables (Jenkins credentials, GitHub secrets, Azure Key Vault), never from the repo.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Postman and Newman: how do you use them beyond manual checks?</span><span class="t jd1">Job 1</span></summary><div class="a">
+    <ul>
+      <li><b>Collections</b> of requests; <b>environments</b> with variables (<code>{{baseUrl}}</code>, <code>{{token}}</code>).</li>
+      <li><b>Pre-request scripts</b>: fetch a token, generate timestamps or unique ids.</li>
+      <li><b>Tests</b> tab: assertions in JavaScript, plus saving values for the next request.</li>
+      <li>Collection Runner with CSV/JSON data files for data-driven runs.</li>
+      <li><b>Newman</b> (CLI) runs collections in CI: <code>newman run api.postman_collection.json -e qa.postman_environment.json -r cli,junit</code>.</li>
+    </ul>
+```javascript
+pm.test("status is 201", () => pm.response.to.have.status(201));
+const json = pm.response.json();
+pm.test("guest is Asha", () => pm.expect(json.guest).to.eql("Asha"));
+pm.test("responds within 2s", () => pm.expect(pm.response.responseTime).to.be.below(2000));
+pm.environment.set("bookingId", json.id);   // use {{bookingId}} in the next request
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What is Karate and how is it different from REST Assured?</span><span class="t jd1">Job 1</span></summary><div class="a">
+    <p>Karate is an API test framework that uses a Gherkin-like DSL <b>without step definitions</b>: the keywords themselves (<code>url</code>, <code>path</code>, <code>request</code>, <code>method</code>, <code>status</code>, <code>match</code>) are executable. It has powerful built-in JSON matching, a parallel runner, mocks, and Gatling integration for performance. REST Assured is a Java library, so you write Java code with full control and IDE support.</p>
+```gherkin
+Feature: Booking API
+
+  Background:
+    * url baseUrl
+
+  Scenario: create a booking
+    Given path 'bookings'
+    And request { guest: 'Asha', nights: 2 }
+    When method post
+    Then status 201
+    And match response == { id: '#number', guest: 'Asha', nights: 2 }
+```
+  </div></details>
+
+  <h3 class="sub">GraphQL</h3>
+
+  <details class="qa"><summary><span class="q">What is GraphQL, and how is testing it different from REST?</span><span class="t jd2">Job 2</span><span class="t hot">Likely</span></summary><div class="a">
+    <ul>
+      <li>One endpoint (usually <code>POST /graphql</code>). The client sends a <b>query</b> and gets back <b>exactly the fields it asked for</b>, with no over- or under-fetching.</li>
+      <li>Operations: <b>query</b> (read), <b>mutation</b> (write), <b>subscription</b> (real-time, over WebSocket). A strongly typed <b>schema</b> defines types and fields; <b>variables</b> parameterise operations; <b>introspection</b> lets clients read the schema.</li>
+    </ul>
+    <p><b>What changes for testing:</b></p>
+    <ol>
+      <li><b>Errors usually come back with HTTP 200</b>, inside an <code>errors</code> array. Always assert that <code>errors</code> is absent (or expected) and <code>data</code> is present. A status-code check alone is useless.</li>
+      <li><b>Partial data</b>: one field can fail while the others return, so check nullability of the fields you need.</li>
+      <li><b>Field-level authorisation</b>: a user may see <code>order.total</code> but not <code>order.customer.email</code>. Test per field and per role.</li>
+      <li><b>Abuse protection</b>: deeply nested or very expensive queries should be rejected (depth and complexity limits); introspection is usually disabled in production.</li>
+      <li><b>Schema changes</b>: compare the schema in CI to catch breaking changes (a removed or renamed field).</li>
+      <li><b>Performance</b>: watch for N+1 queries behind nested fields.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Write a GraphQL query test (REST Assured) and a mutation test (Playwright)</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|REST Assured · Java
+String query = """
+        query GetUser($id: ID!) {
+          user(id: $id) {
+            id
+            name
+            orders { id total }
+          }
+        }
+        """;
+Map<String, Object> payload = Map.of(
+        "query", query,
+        "variables", Map.of("id", "42"));
+
+given().spec(Specs.request()).body(payload)
+.when().post("/graphql")
+.then()
+    .statusCode(200)
+    .body("errors", nullValue())                 // the key GraphQL check
+    .body("data.user.id", equalTo("42"))
+    .body("data.user.orders", not(empty()));
+```
+```typescript|Playwright · TS
+import { test, expect } from '@playwright/test';
+
+test('createBooking mutation', async ({ request }) => {
+  const res = await request.post('/graphql', {
+    data: {
+      query: `mutation Create($input: BookingInput!) {
+                createBooking(input: $input) { id guest nights }
+              }`,
+      variables: { input: { guest: 'Asha', nights: 2 } },
+    },
+  });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.errors).toBeUndefined();
+  expect(body.data.createBooking).toMatchObject({ guest: 'Asha', nights: 2 });
+});
+```
+    </div>
+  </div></details>
+
+  <h3 class="sub">Spring for API clients (Job 2)</h3>
+
+  <details class="qa"><summary><span class="q">Why use Spring in a test framework, and how would you build an API client with it?</span><span class="t jd2">Job 2</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li><b>Dependency injection</b>: clients, config and helpers are beans injected into tests with <code>@Autowired</code>. No static singletons, and easy to swap (real vs stub).</li>
+      <li><b>Profiles and externalised config</b>: <code>application-qa.yml</code>, <code>application-staging.yml</code>, chosen with <code>-Dspring.profiles.active=qa</code>.</li>
+      <li><b>Typed HTTP clients</b>: <code>RestClient</code> (Spring 6.1+, the modern synchronous client), <code>WebClient</code> (reactive), <code>RestTemplate</code> (older, in maintenance mode), or declarative <code>@HttpExchange</code> interfaces / Feign.</li>
+      <li>You can reuse the dev team's DTOs, and the framework speaks the same stack as the services under test.</li>
+      <li>TestNG integration: extend <code>AbstractTestNGSpringContextTests</code>. JUnit 5: <code>@SpringBootTest</code> / <code>@SpringJUnitConfig</code>.</li>
+    </ul>
+```java
+// ---------- src/test/resources/application-qa.yml ----------
+// api:
+//   base-url: https://qa-api.example.com
+
+@Configuration
+public class ApiConfig {
+    @Bean
+    public RestClient bookingRestClient(@Value("${api.base-url}") String baseUrl) {
+        return RestClient.builder()
+                .baseUrl(baseUrl)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .requestInterceptor((req, body, exec) -> {          // add the token on every call
+                    req.getHeaders().setBearerAuth(TokenManager.getToken());
+                    return exec.execute(req, body);
+                })
+                .build();
+    }
+}
+
+@Component
+public class BookingClient {
+    private final RestClient client;
+
+    public BookingClient(RestClient bookingRestClient) {             // constructor injection
+        this.client = bookingRestClient;
+    }
+
+    public ResponseEntity<Booking> create(Booking booking) {
+        return client.post().uri("/bookings").body(booking).retrieve().toEntity(Booking.class);
+    }
+
+    public Booking get(int id) {
+        return client.get().uri("/bookings/{id}", id).retrieve().body(Booking.class);
+    }
+}
+
+@SpringBootTest(classes = TestApplication.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@ActiveProfiles("qa")
+public class BookingApiSpringTest extends AbstractTestNGSpringContextTests {
+
+    @Autowired
+    private BookingClient bookingClient;
+
+    @Test
+    public void createBooking() {
+        ResponseEntity<Booking> res = bookingClient.create(new Booking(null, "Asha", 2, true));
+        Assert.assertEquals(res.getStatusCode(), HttpStatus.CREATED);
+        Assert.assertEquals(res.getBody().guest(), "Asha");
+    }
+}
+```
+    <p>Mention: <code>retrieve()</code> throws on 4xx/5xx by default; for negative tests, use <code>.onStatus(...)</code> or <code>exchange(...)</code> and assert on the status instead.</p>
+  </div></details>
+
+  <h3 class="sub">Microservices &amp; cloud-native testing (Job 2)</h3>
+
+  <details class="qa"><summary><span class="q">How do you test a microservices system? What's your strategy?</span><span class="t jd2">Job 2</span><span class="t hot">Senior must-know</span></summary><div class="a">
+    <ol>
+      <li><b>Test pyramid per service:</b> many unit tests (developers), then <b>component tests</b> (one service in isolation with its DB in Testcontainers and downstream services stubbed with WireMock), then <b>contract tests</b> between services, then a few <b>integration tests</b>, and only critical user journeys as <b>end-to-end UI</b> tests.</li>
+      <li><b>Contract testing</b> (Pact, consumer-driven): catches breaking API changes in each service's own pipeline, without a full environment.</li>
+      <li><b>Async / event-driven flows</b> (Kafka, queues): publish or trigger, then poll for the side effect with a timeout (Awaitility). Test message schema, ordering, idempotency (the same event twice) and dead-letter handling.</li>
+      <li><b>Resilience:</b> inject faults (timeouts, 500s, slow responses) with WireMock or chaos tools. Check retries, circuit breakers and fallbacks.</li>
+      <li><b>Observability:</b> pass a <b>correlation id</b> header so a failing test can be traced across service logs and traces.</li>
+      <li><b>Cloud-native:</b> services run in containers on Kubernetes. Use ephemeral environments per PR where possible, check health and readiness endpoints, keep config in env vars, test feature flags both on and off, and run smoke tests after every deploy.</li>
+      <li><b>Test data:</b> each test creates its own data through APIs and cleans up. Never depend on shared, hand-made data.</li>
+    </ol>
+```java
+// Async: wait for an event-driven status change (Awaitility)
+await().atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofSeconds(2))
+       .untilAsserted(() ->
+           given().spec(Specs.request()).get("/orders/" + orderId)
+                  .then().body("status", equalTo("SHIPPED")));
+
+// Stub a slow, failing downstream payment service (WireMock)
+stubFor(get(urlEqualTo("/payments/42"))
+        .willReturn(aResponse().withStatus(503).withFixedDelay(5000)));
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What is contract testing (Pact) and why is it useful?</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+    <ol>
+      <li>The <b>consumer</b> (say, the Orders service) writes a test describing the requests it makes and the responses it relies on. Running it produces a <b>pact file</b> (the contract).</li>
+      <li>The pact is published to a <b>Pact Broker</b>.</li>
+      <li>The <b>provider</b> (the Payments service) verifies the pact against its real code in its own CI. If a change breaks what a consumer relies on, the provider's build fails.</li>
+      <li><code>can-i-deploy</code> checks that versions are compatible before release.</li>
+    </ol>
+    <p>Why: integration environments are slow and flaky; contracts give fast feedback, catch breaking changes before deployment, and document exactly which fields each consumer uses.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">SOAP vs REST, quickly</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><b>SOAP</b>: a protocol; XML only; strict contract (WSDL); built-in standards (WS-Security, transactions); usually POST to one endpoint.</li>
+      <li><b>REST</b>: an architectural style; any format (mostly JSON); uses HTTP methods and status codes; lighter and cacheable.</li>
+      <li>Testing SOAP: SoapUI, or REST Assured with an XML body and <code>Content-Type: text/xml</code>, asserting with XPath.</li>
+    </ul>
+  </div></details>
+</section>

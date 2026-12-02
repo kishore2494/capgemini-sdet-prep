@@ -1,0 +1,932 @@
+
+<!-- ===================== 06 WRITE-THE-SCRIPT TASKS ===================== -->
+<section class="sec" id="scripts" data-short="Script tasks">
+  <div class="eyebrow">Section 06 · Coding round · live automation</div>
+  <h2>Write-the-script tasks: Selenium (Java) and Playwright (TS)</h2>
+  <p class="lead">Besides pure programs, panels often say "write a script that…" and watch you type. Each card below shows the Selenium Java way and the Playwright TypeScript way side by side; use the tabs. Knowing both, and saying <i>why</i> Playwright needs less code, is exactly what these two roles want.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">Framework building blocks</h3>
+
+  <details class="qa"><summary><span class="q">Write a login test using Page Object Model</span><span class="t hot">Most asked</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+// ---------- LoginPage.java ----------
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import java.time.Duration;
+
+public class LoginPage {
+    private final WebDriver driver;
+    private final WebDriverWait wait;
+
+    // locators are private: tests never touch them (encapsulation)
+    private final By username = By.id("username");
+    private final By password = By.id("password");
+    private final By loginBtn = By.cssSelector("button[type='submit']");
+    private final By errorMsg = By.xpath("//div[contains(@class,'error')]");
+
+    public LoginPage(WebDriver driver) {
+        this.driver = driver;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+    }
+
+    public void login(String user, String pass) {
+        wait.until(ExpectedConditions.visibilityOfElementLocated(username)).sendKeys(user);
+        driver.findElement(password).sendKeys(pass);
+        driver.findElement(loginBtn).click();
+    }
+
+    public String getError() {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(errorMsg)).getText();
+    }
+}
+
+// ---------- LoginTest.java ----------
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+import java.time.Duration;
+
+public class LoginTest extends BaseTest {          // BaseTest opens/quits the browser
+
+    @Test(groups = "smoke")
+    public void validLoginShowsDashboard() {
+        new LoginPage(getDriver()).login("standard_user", ConfigReader.get("password"));
+        boolean onDashboard = new WebDriverWait(getDriver(), Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/dashboard"));
+        Assert.assertTrue(onDashboard, "User should land on the dashboard");
+    }
+
+    @Test
+    public void invalidLoginShowsError() {
+        LoginPage page = new LoginPage(getDriver());
+        page.login("wrong", "wrong");
+        Assert.assertEquals(page.getError(), "Invalid username or password");
+    }
+}
+```
+```typescript|Playwright · TS
+// ---------- pages/LoginPage.ts ----------
+import { Page, Locator } from '@playwright/test';
+
+export class LoginPage {
+  readonly username: Locator;
+  readonly password: Locator;
+  readonly signIn: Locator;
+  readonly error: Locator;
+
+  constructor(private readonly page: Page) {
+    this.username = page.getByLabel('Username');
+    this.password = page.getByLabel('Password');
+    this.signIn = page.getByRole('button', { name: 'Sign in' });
+    this.error = page.getByRole('alert');
+  }
+
+  async goto() {
+    await this.page.goto('/login');            // baseURL comes from playwright.config.ts
+  }
+
+  async login(user: string, pass: string) {
+    await this.username.fill(user);
+    await this.password.fill(pass);
+    await this.signIn.click();
+  }
+}
+
+// ---------- tests/login.spec.ts ----------
+import { test, expect } from '@playwright/test';
+import { LoginPage } from '../pages/LoginPage';
+
+test.describe('Login', () => {
+  test('valid user lands on dashboard @smoke', async ({ page }) => {
+    const login = new LoginPage(page);
+    await login.goto();
+    await login.login('standard_user', process.env.APP_PASSWORD!);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  });
+
+  test('wrong password shows an error', async ({ page }) => {
+    const login = new LoginPage(page);
+    await login.goto();
+    await login.login('standard_user', 'wrong');
+    await expect(login.error).toHaveText('Invalid username or password');
+  });
+});
+```
+    </div>
+    <p><b>Points to say:</b> locators live only in the page class; tests read like business steps; no hard-coded passwords; one assertion per behaviour. In Playwright there are no explicit waits, because actions auto-wait and <code>expect</code> retries.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Thread-safe DriverFactory with <code>ThreadLocal</code> + BaseTest (for parallel runs)</span><span class="t hot">Senior must-know</span><span class="t med">Medium</span></summary><div class="a">
+```java
+// ---------- DriverFactory.java ----------
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
+import java.net.MalformedURLException;
+import java.net.URI;
+
+public final class DriverFactory {
+    // each TestNG thread gets its own WebDriver -> no cross-test interference
+    private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
+
+    private DriverFactory() {}
+
+    public static void init(String browser) throws MalformedURLException {
+        String gridUrl = System.getProperty("gridUrl");   // e.g. http://selenoid:4444/wd/hub
+        WebDriver driver;
+        if (gridUrl != null) {                            // remote: Selenium Grid / Selenoid
+            driver = browser.equalsIgnoreCase("firefox")
+                    ? new RemoteWebDriver(URI.create(gridUrl).toURL(), new FirefoxOptions())
+                    : new RemoteWebDriver(URI.create(gridUrl).toURL(), new ChromeOptions());
+        } else {                                          // local: Selenium Manager resolves drivers
+            switch (browser.toLowerCase()) {
+                case "firefox": driver = new FirefoxDriver(); break;
+                case "edge":    driver = new EdgeDriver();    break;
+                default:        driver = new ChromeDriver();
+            }
+        }
+        DRIVER.set(driver);
+    }
+
+    public static WebDriver getDriver() {
+        return DRIVER.get();
+    }
+
+    public static void quit() {
+        if (DRIVER.get() != null) {
+            DRIVER.get().quit();
+            DRIVER.remove();                              // avoid leaks: TestNG reuses threads
+        }
+    }
+}
+
+// ---------- BaseTest.java ----------
+import org.openqa.selenium.WebDriver;
+import org.testng.annotations.*;
+
+public class BaseTest {
+
+    @BeforeMethod(alwaysRun = true)
+    @Parameters("browser")
+    public void setUp(@Optional("chrome") String browser) throws Exception {
+        DriverFactory.init(browser);
+        getDriver().manage().window().maximize();
+        getDriver().get(ConfigReader.get("baseUrl"));
+    }
+
+    protected WebDriver getDriver() {
+        return DriverFactory.getDriver();
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void tearDown() {
+        DriverFactory.quit();
+    }
+}
+```
+    <p>Why <code>ThreadLocal</code>: with <code>parallel="methods"</code>, a plain <code>static WebDriver</code> is shared by all threads, so tests click in each other's browsers. <code>remove()</code> matters because thread pools reuse threads. In Playwright you get this for free: every test gets a fresh, isolated <code>BrowserContext</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Read config from a <code>.properties</code> file per environment</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.Properties;
+
+public final class ConfigReader {
+    private static final Properties PROPS = new Properties();
+
+    static {                                              // loads once, when the class is first used
+        String env = System.getProperty("env", "qa");     // mvn test -Denv=staging
+        String path = "src/test/resources/config/" + env + ".properties";
+        try (FileInputStream in = new FileInputStream(path)) {
+            PROPS.load(in);
+        } catch (IOException e) {
+            throw new RuntimeException("Cannot load " + path, e);
+        }
+    }
+
+    private ConfigReader() {}
+
+    public static String get(String key) {
+        String override = System.getProperty(key);        // -DbaseUrl=... beats the file
+        if (override != null) return override;
+        String env = System.getenv(key.toUpperCase());    // CI secrets come in as env vars
+        return env != null ? env : PROPS.getProperty(key);
+    }
+}
+
+// src/test/resources/config/qa.properties
+//   baseUrl=https://qa.example.com
+//   browser=chrome
+//   timeout=10
+// usage: driver.get(ConfigReader.get("baseUrl"));
+```
+```typescript|Playwright · TS
+// playwright.config.ts: pick the environment file, expose values through `use`
+import { defineConfig } from '@playwright/test';
+import dotenv from 'dotenv';
+import path from 'path';
+
+const env = process.env.ENV ?? 'qa';                     // ENV=staging npx playwright test
+dotenv.config({ path: path.resolve(__dirname, `env/.env.${env}`) });
+
+export default defineConfig({
+  use: {
+    baseURL: process.env.BASE_URL,                       // page.goto('/login') becomes BASE_URL/login
+    extraHTTPHeaders: { 'x-test-run': 'true' },
+  },
+});
+// env/.env.qa  ->  BASE_URL=https://qa.example.com
+// Secrets (passwords, tokens) come from CI secrets as env vars, never from git.
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Data-driven test: read Excel with Apache POI into a <code>@DataProvider</code></span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
+import java.io.FileInputStream;
+import java.io.IOException;
+
+public class ExcelLoginTest extends BaseTest {
+
+    @DataProvider(name = "loginData")
+    public Object[][] loginData() throws IOException {
+        try (FileInputStream fis = new FileInputStream("src/test/resources/testdata/login.xlsx");
+             Workbook wb = new XSSFWorkbook(fis)) {
+            Sheet sheet = wb.getSheet("Login");
+            int rows = sheet.getLastRowNum();              // index of last row; row 0 is the header
+            int cols = sheet.getRow(0).getLastCellNum();   // number of columns
+            DataFormatter fmt = new DataFormatter();       // numbers/dates as shown in Excel
+            Object[][] data = new Object[rows][cols];
+            for (int r = 1; r <= rows; r++) {
+                Row row = sheet.getRow(r);
+                for (int c = 0; c < cols; c++) {
+                    data[r - 1][c] = (row == null) ? "" : fmt.formatCellValue(row.getCell(c));
+                }
+            }
+            return data;
+        }
+    }
+
+    @Test(dataProvider = "loginData")
+    public void loginWith(String user, String pass, String expectedError) {
+        LoginPage page = new LoginPage(getDriver());
+        page.login(user, pass);
+        org.testng.Assert.assertEquals(page.getError(), expectedError);
+    }
+}
+
+// Writing a result back:
+//   sheet.getRow(1).createCell(3).setCellValue("PASS");
+//   try (FileOutputStream out = new FileOutputStream(path)) { wb.write(out); }
+```
+```typescript|Playwright · TS
+// data/users.json -> [{ "user": "locked", "pass": "x", "error": "User is locked" }, ...]
+import { test, expect } from '@playwright/test';
+import users from '../data/users.json';
+
+for (const u of users) {
+  test(`login fails for ${u.user}`, async ({ page }) => {    // titles must be unique
+    await page.goto('/login');
+    await page.getByLabel('Username').fill(u.user);
+    await page.getByLabel('Password').fill(u.pass);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('alert')).toHaveText(u.error);
+  });
+}
+```
+    </div>
+    <p>Dependencies: <code>org.apache.poi:poi-ooxml</code> for <code>.xlsx</code>. Say why <code>DataFormatter</code>: <code>getStringCellValue()</code> throws on numeric cells such as a PIN or phone number.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Screenshot on failure with a TestNG listener</span><span class="t hot">Common</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+import org.testng.ITestListener;
+import org.testng.ITestResult;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+public class ScreenshotListener implements ITestListener {
+
+    @Override
+    public void onTestFailure(ITestResult result) {
+        WebDriver driver = DriverFactory.getDriver();          // same thread as the failed test
+        if (driver == null) return;
+        byte[] png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+        try {
+            Path file = Paths.get("target", "screenshots",
+                    result.getMethod().getMethodName() + "_" + System.currentTimeMillis() + ".png");
+            Files.createDirectories(file.getParent());
+            Files.write(file, png);
+        } catch (IOException e) {
+            System.err.println("Could not save screenshot: " + e.getMessage());
+        }
+    }
+}
+// Register with @Listeners(ScreenshotListener.class) on a class, or in testng.xml:
+//   <listeners><listener class-name="listeners.ScreenshotListener"/></listeners>
+```
+```typescript|Playwright · TS
+// playwright.config.ts: built in, no listener code needed
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  use: {
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+    trace: 'on-first-retry',       // full timeline: DOM snapshots, network, console
+  },
+});
+
+// Attach anything extra to the HTML report from inside a test:
+// await testInfo.attach('cart-state', { body: JSON.stringify(cart), contentType: 'application/json' });
+```
+    </div>
+    <p>The screenshot is taken in <code>onTestFailure</code>, which runs before <code>@AfterMethod</code> quits the driver. If you quit in the listener's <code>onTestFailure</code> by mistake, the screenshot fails.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Retry failed tests automatically (IRetryAnalyzer)</span><span class="t hot">Common</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+import org.testng.IAnnotationTransformer;
+import org.testng.IRetryAnalyzer;
+import org.testng.ITestResult;
+import org.testng.annotations.ITestAnnotation;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+
+public class RetryAnalyzer implements IRetryAnalyzer {
+    private static final int MAX_RETRY = 2;
+    private int count = 0;
+
+    @Override
+    public boolean retry(ITestResult result) {
+        if (count < MAX_RETRY) {
+            count++;
+            return true;                  // TestNG re-runs the test
+        }
+        return false;
+    }
+}
+
+// Apply to ONE test:   @Test(retryAnalyzer = RetryAnalyzer.class)
+// Apply to ALL tests:  register this transformer as a listener in testng.xml
+public class RetryTransformer implements IAnnotationTransformer {
+    @Override
+    public void transform(ITestAnnotation annotation, Class testClass,
+                          Constructor testConstructor, Method testMethod) {
+        annotation.setRetryAnalyzer(RetryAnalyzer.class);
+    }
+}
+```
+```typescript|Playwright · TS
+// playwright.config.ts
+export default defineConfig({
+  retries: process.env.CI ? 2 : 0,          // retry only in CI
+});
+// A test that fails, then passes on retry, is reported as "flaky", not "passed".
+// Per group: test.describe.configure({ retries: 1 });
+```
+    </div>
+    <div class="callout warn"><b class="h">Say this too</b><p>Retries hide real problems if nobody looks. I track every retried test in the report (Playwright marks them <b>flaky</b>; ReportPortal shows history) and fix or quarantine the cause within the sprint.</p></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Explicit wait utilities vs Playwright auto-waiting</span><span class="t hot">Most asked</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+import org.openqa.selenium.*;
+import org.openqa.selenium.support.ui.*;
+import java.time.Duration;
+
+public class WaitUtils {
+    private final WebDriver driver;
+    private final WebDriverWait wait;
+
+    public WaitUtils(WebDriver driver, int seconds) {
+        this.driver = driver;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(seconds));
+    }
+
+    public WebElement visible(By locator)   { return wait.until(ExpectedConditions.visibilityOfElementLocated(locator)); }
+    public WebElement clickable(By locator) { return wait.until(ExpectedConditions.elementToBeClickable(locator)); }
+    public boolean gone(By locator)         { return wait.until(ExpectedConditions.invisibilityOfElementLocated(locator)); }
+    public boolean textIs(By locator, String text) {
+        return wait.until(ExpectedConditions.textToBePresentInElementLocated(locator, text));
+    }
+
+    // FluentWait: custom polling interval + exceptions to ignore while polling
+    public WebElement fluent(By locator) {
+        Wait<WebDriver> fw = new FluentWait<>(driver)
+                .withTimeout(Duration.ofSeconds(20))
+                .pollingEvery(Duration.ofMillis(500))
+                .ignoring(NoSuchElementException.class)
+                .ignoring(StaleElementReferenceException.class);
+        return fw.until(d -> d.findElement(locator));
+    }
+}
+```
+```typescript|Playwright · TS
+// No explicit waits: actions wait until the element is visible, stable, enabled and receives events.
+await page.getByRole('button', { name: 'Save' }).click();
+
+// Web-first assertions retry until they pass or time out (default 5 s)
+await expect(page.getByText('Saved successfully')).toBeVisible();
+await expect(page.locator('.spinner')).toBeHidden();
+await expect(page.getByRole('row')).toHaveCount(10);
+
+// Wait for a specific API call triggered by the click (start waiting BEFORE clicking)
+const orderResponse = page.waitForResponse(r => r.url().includes('/api/orders') && r.status() === 201);
+await page.getByRole('button', { name: 'Place order' }).click();
+await orderResponse;
+
+// Poll something that is not on the page
+await expect.poll(async () => (await request.get('/api/orders/42')).status(), { timeout: 30_000 }).toBe(200);
+```
+    </div>
+    <p>Never use <code>Thread.sleep()</code> or <code>page.waitForTimeout()</code> as a wait strategy: it's slow when the app is fast and flaky when the app is slow.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Run tests in parallel with <code>testng.xml</code> (groups, parameters, listeners)</span><span class="t med">Medium</span></summary><div class="a">
+```xml
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Regression" parallel="tests" thread-count="2">
+  <listeners>
+    <listener class-name="listeners.ScreenshotListener"/>
+    <listener class-name="listeners.RetryTransformer"/>
+  </listeners>
+
+  <!-- both <test> blocks run at the same time because parallel="tests" -->
+  <test name="Chrome smoke" parallel="methods" thread-count="4">
+    <parameter name="browser" value="chrome"/>
+    <groups><run><include name="smoke"/></run></groups>
+    <packages><package name="tests.*"/></packages>
+  </test>
+
+  <test name="Firefox smoke" parallel="methods" thread-count="4">
+    <parameter name="browser" value="firefox"/>
+    <groups><run><include name="smoke"/></run></groups>
+    <packages><package name="tests.*"/></packages>
+  </test>
+</suite>
+```
+    <p>Run it with Maven: <code>mvn clean test -DsuiteXmlFile=testng.xml -Denv=qa</code> (the Surefire plugin points at the suite file). <code>parallel</code> can be <code>methods</code>, <code>classes</code>, <code>tests</code> or <code>instances</code>.</p>
+  </div></details>
+
+  <h3 class="sub">Browser interactions</h3>
+
+  <details class="qa"><summary><span class="q">Handle dropdowns (native <code>&lt;select&gt;</code> and custom ones)</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+Select country = new Select(driver.findElement(By.id("country")));
+country.selectByVisibleText("India");
+country.selectByValue("IN");
+country.selectByIndex(3);
+String selected = country.getFirstSelectedOption().getText();
+List<WebElement> options = country.getOptions();
+boolean multi = country.isMultiple();          // deselect* methods only work on multi-selects
+
+// Custom dropdown (div/li based, no <select>): click to open, then click the option
+driver.findElement(By.cssSelector("[data-testid='city-dropdown']")).click();
+new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.elementToBeClickable(
+        By.xpath("//li[@role='option' and normalize-space()='Hyderabad']"))).click();
+```
+```typescript|Playwright · TS
+await page.getByLabel('Country').selectOption('IN');                 // by value
+await page.getByLabel('Country').selectOption({ label: 'India' });   // by visible text
+await page.getByLabel('Skills').selectOption(['java', 'ts']);        // multi-select
+await expect(page.getByLabel('Country')).toHaveValue('IN');
+
+// Custom dropdown
+await page.getByTestId('city-dropdown').click();
+await page.getByRole('option', { name: 'Hyderabad' }).click();
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Switch between windows / tabs</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+String parent = driver.getWindowHandle();
+driver.findElement(By.linkText("Terms")).click();
+
+new WebDriverWait(driver, Duration.ofSeconds(10))
+        .until(ExpectedConditions.numberOfWindowsToBe(2));
+for (String handle : driver.getWindowHandles()) {
+    if (!handle.equals(parent)) {
+        driver.switchTo().window(handle);
+        break;
+    }
+}
+System.out.println(driver.getTitle());
+driver.close();                        // closes only the child window
+driver.switchTo().window(parent);      // must switch back, or the next command fails
+
+// Selenium 4: open a fresh tab or window yourself
+driver.switchTo().newWindow(WindowType.TAB);
+```
+```typescript|Playwright · TS
+const popupPromise = page.waitForEvent('popup');     // start waiting BEFORE the click
+await page.getByRole('link', { name: 'Terms' }).click();
+const popup = await popupPromise;
+await popup.waitForLoadState();
+await expect(popup).toHaveTitle(/Terms/);
+await popup.close();
+// 'page' is still usable: there is no "switching" in Playwright, each tab is its own Page object.
+
+// All tabs in the context
+const pages = page.context().pages();
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Work inside an iframe</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+// Wait for the frame and switch into it in one step
+new WebDriverWait(driver, Duration.ofSeconds(10))
+        .until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(By.id("paymentFrame")));
+// other ways: driver.switchTo().frame("name"), .frame(0), .frame(webElement)
+
+driver.findElement(By.id("cardNumber")).sendKeys("4111111111111111");
+
+driver.switchTo().parentFrame();      // one level up (nested frames)
+driver.switchTo().defaultContent();   // back to the top page
+```
+```typescript|Playwright · TS
+const payment = page.frameLocator('#paymentFrame');
+await payment.getByLabel('Card number').fill('4111111111111111');
+
+// Nested frames: just chain
+await page.frameLocator('#outer').frameLocator('#inner')
+  .getByRole('button', { name: 'Pay' }).click();
+
+// Newer equivalent: page.locator('#paymentFrame').contentFrame()
+```
+    </div>
+    <p><b>Classic follow-up:</b> "You get NoSuchElementException but the element is clearly on screen." Check whether it's inside an iframe.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Handle JavaScript alerts, confirms and prompts</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+driver.findElement(By.id("delete")).click();
+Alert alert = new WebDriverWait(driver, Duration.ofSeconds(5))
+        .until(ExpectedConditions.alertIsPresent());
+System.out.println(alert.getText());
+alert.accept();              // OK
+// alert.dismiss();          // Cancel
+// alert.sendKeys("text");   // for prompt()
+```
+```typescript|Playwright · TS
+// Playwright auto-DISMISSES dialogs unless you handle them. Register before the click.
+let message = '';
+page.once('dialog', async dialog => {
+  message = dialog.message();
+  await dialog.accept();      // or dialog.dismiss(), or dialog.accept('prompt text')
+});
+await page.getByRole('button', { name: 'Delete' }).click();
+expect(message).toContain('Are you sure');
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Dynamic web table: read a cell for a given row, click a button in that row</span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+// Table columns: Name | Dept | Salary | Action
+// 1) Salary of "Ravi": find the row that has a cell 'Ravi', then its 3rd cell
+String salary = driver.findElement(By.xpath(
+        "//table[@id='emp']//tr[td[normalize-space()='Ravi']]/td[3]")).getText();
+
+// 2) Click Edit in Ravi's row
+driver.findElement(By.xpath(
+        "//table[@id='emp']//tr[td[normalize-space()='Ravi']]//button[normalize-space()='Edit']")).click();
+
+// 3) Print every row
+List<WebElement> rows = driver.findElements(By.cssSelector("#emp tbody tr"));
+for (WebElement row : rows) {
+    List<WebElement> cells = row.findElements(By.tagName("td"));
+    System.out.println(cells.get(0).getText() + " | " + cells.get(2).getText());
+}
+
+// 4) Highest salary in column 3
+int max = 0;
+for (WebElement cell : driver.findElements(By.xpath("//table[@id='emp']//tbody/tr/td[3]"))) {
+    max = Math.max(max, Integer.parseInt(cell.getText().replaceAll("[^0-9]", "")));
+}
+System.out.println("Max salary: " + max);
+```
+```typescript|Playwright · TS
+// 1) + 2) filter rows by text, then work inside that row
+const ravi = page.getByRole('row').filter({ hasText: 'Ravi' });
+await expect(ravi.getByRole('cell').nth(2)).toHaveText('90,000');
+await ravi.getByRole('button', { name: 'Edit' }).click();
+
+// 3) Every row
+const rows = page.locator('#emp tbody tr');
+for (const row of await rows.all()) {
+  const cells = row.locator('td');
+  console.log(await cells.nth(0).innerText(), '|', await cells.nth(2).innerText());
+}
+
+// 4) Highest salary
+const salaries = (await page.locator('#emp tbody tr td:nth-child(3)').allInnerTexts())
+  .map(t => Number(t.replace(/[^0-9]/g, '')));
+console.log('Max salary:', Math.max(...salaries));
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Mouse and keyboard actions: hover, right-click, double-click, drag and drop</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+Actions actions = new Actions(driver);
+actions.moveToElement(menu).perform();                     // hover
+actions.contextClick(row).perform();                       // right-click
+actions.doubleClick(cell).perform();
+actions.dragAndDrop(source, target).perform();
+actions.clickAndHold(source).moveToElement(target).release().perform();   // if dragAndDrop fails
+actions.keyDown(Keys.CONTROL).click(item1).click(item2).keyUp(Keys.CONTROL).perform();
+actions.sendKeys(Keys.chord(Keys.CONTROL, "a")).perform();
+```
+```typescript|Playwright · TS
+await page.getByRole('menuitem', { name: 'Products' }).hover();
+await page.getByRole('row', { name: /Ravi/ }).click({ button: 'right' });
+await page.getByRole('cell', { name: 'Qty' }).dblclick();
+await page.locator('#card-1').dragTo(page.locator('#done-column'));
+await page.getByText('Item 2').click({ modifiers: ['Control'] });
+await page.keyboard.press('Control+A');
+await page.getByLabel('Search').press('Enter');
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">JavaScriptExecutor: scroll, click, read values</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+JavascriptExecutor js = (JavascriptExecutor) driver;
+WebElement terms = driver.findElement(By.id("terms"));
+
+js.executeScript("arguments[0].scrollIntoView({block: 'center'});", terms);
+js.executeScript("window.scrollTo(0, document.body.scrollHeight);");      // bottom of page
+js.executeScript("arguments[0].click();", terms);   // last resort: skips real-user checks
+String title = (String) js.executeScript("return document.title;");
+js.executeScript("arguments[0].value = arguments[1];", dateInput, "2026-12-05"); // read-only date picker
+```
+```typescript|Playwright · TS
+await page.getByText('Terms').scrollIntoViewIfNeeded();
+await page.mouse.wheel(0, 2000);
+const title = await page.evaluate(() => document.title);
+await page.locator('#date').evaluate((el, v) => { (el as HTMLInputElement).value = v; }, '2026-12-05');
+```
+    </div>
+    <p>Say why a JS click is a last resort: it clicks even if the element is covered or disabled for a real user, so the test can pass while the user is stuck.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">File upload and download</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+// Upload: send the absolute path to <input type="file">
+driver.findElement(By.cssSelector("input[type='file']"))
+      .sendKeys(new File("src/test/resources/files/resume.pdf").getAbsolutePath());
+// Remote (Grid/Selenoid): ((RemoteWebDriver) driver).setFileDetector(new LocalFileDetector());
+
+// Download: tell Chrome where to save, then wait for the file to appear
+Map<String, Object> prefs = new HashMap<>();
+prefs.put("download.default_directory", System.getProperty("user.dir") + File.separator + "downloads");
+prefs.put("download.prompt_for_download", false);
+ChromeOptions options = new ChromeOptions();
+options.setExperimentalOption("prefs", prefs);
+WebDriver driver = new ChromeDriver(options);
+```
+```typescript|Playwright · TS
+await page.getByLabel('Upload resume').setInputFiles('tests/files/resume.pdf');
+
+// No <input> visible? Catch the file chooser
+const chooserPromise = page.waitForEvent('filechooser');
+await page.getByRole('button', { name: 'Upload' }).click();
+await (await chooserPromise).setFiles('tests/files/resume.pdf');
+
+// Download
+const downloadPromise = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Export CSV' }).click();
+const download = await downloadPromise;
+expect(download.suggestedFilename()).toBe('report.csv');
+await download.saveAs('downloads/' + download.suggestedFilename());
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find broken links on a page</span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+import java.net.HttpURLConnection;
+import java.net.URI;
+
+List<WebElement> links = driver.findElements(By.tagName("a"));
+for (WebElement link : links) {
+    String href = link.getAttribute("href");
+    if (href == null || href.isBlank() || !href.startsWith("http")) continue;   // skip mailto:, javascript:
+    try {
+        HttpURLConnection conn = (HttpURLConnection) URI.create(href).toURL().openConnection();
+        conn.setRequestMethod("HEAD");
+        conn.setConnectTimeout(5000);
+        int code = conn.getResponseCode();
+        if (code >= 400) System.out.println("BROKEN " + code + " -> " + href);
+    } catch (Exception e) {
+        System.out.println("ERROR -> " + href + " : " + e.getMessage());
+    }
+}
+```
+```typescript|Playwright · TS
+test('home page has no broken links', async ({ page, request }) => {
+  await page.goto('/');
+  const hrefs = await page.locator('a[href^="http"]').evaluateAll(
+    els => els.map(e => (e as HTMLAnchorElement).href));
+
+  const broken: string[] = [];
+  for (const url of new Set(hrefs)) {
+    const res = await request.head(url);            // some servers reject HEAD: retry with get()
+    if (res.status() >= 400) broken.push(`${res.status()} ${url}`);
+  }
+  expect(broken, broken.join('\n')).toEqual([]);
+});
+```
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Shadow DOM elements</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="codetabs">
+```java|Selenium · Java
+// Selenium 4: get the shadow root, then search inside it (CSS selectors only, no XPath)
+SearchContext shadow = driver.findElement(By.cssSelector("my-app")).getShadowRoot();
+shadow.findElement(By.cssSelector("#search")).sendKeys("laptop");
+```
+```typescript|Playwright · TS
+// CSS, role and text locators pierce OPEN shadow roots automatically (XPath does not)
+await page.locator('my-app #search').fill('laptop');
+await page.getByRole('textbox', { name: 'Search' }).fill('laptop');
+```
+    </div>
+  </div></details>
+
+  <h3 class="sub">Playwright-only power moves</h3>
+
+  <details class="qa"><summary><span class="q">Mock or modify an API response with <code>page.route()</code></span><span class="t hot">Very common</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+import { test, expect } from '@playwright/test';
+
+test('shows empty state when there are no orders', async ({ page }) => {
+  await page.route('**/api/orders*', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) }));
+  await page.goto('/orders');
+  await expect(page.getByText('No orders yet')).toBeVisible();
+});
+
+test('shows an error banner when the API fails', async ({ page }) => {
+  await page.route('**/api/orders*', route => route.fulfill({ status: 500, body: 'Server error' }));
+  await page.goto('/orders');
+  await expect(page.getByRole('alert')).toContainText('Something went wrong');
+});
+
+test('upgrade the plan in a real response', async ({ page }) => {
+  await page.route('**/api/profile', async route => {
+    const response = await route.fetch();          // call the real backend
+    const json = await response.json();
+    json.plan = 'premium';                         // change one field
+    await route.fulfill({ response, json });
+  });
+  await page.goto('/profile');
+  await expect(page.getByText('Premium')).toBeVisible();
+});
+
+// Speed: block images and third-party trackers
+// await page.route(/\.(png|jpe?g|gif|webp)$/, route => route.abort());
+```
+    <p>Use this to test UI states that are hard to reach with real data (empty lists, 500 errors, slow responses), and to cut dependency on unstable downstream services.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Log in once and reuse the session (<code>storageState</code> + setup project)</span><span class="t hot">Very common</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+// ---------- tests/auth.setup.ts ----------
+import { test as setup, expect } from '@playwright/test';
+
+const authFile = 'playwright/.auth/user.json';     // add playwright/.auth to .gitignore
+
+setup('authenticate', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(process.env.APP_USER!);
+  await page.getByLabel('Password').fill(process.env.APP_PASSWORD!);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await page.context().storageState({ path: authFile });   // cookies + localStorage
+});
+
+// ---------- playwright.config.ts ----------
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json' },
+      dependencies: ['setup'],                        // runs the setup project first
+    },
+  ],
+});
+```
+    <p>Every test starts already logged in, which saves the UI login (often 3–5 s) per test. For several roles (admin, viewer), save one file per role and choose it per project or with <code>test.use({ storageState: ... })</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Create custom fixtures for page objects (test- and worker-scoped)</span><span class="t hot">Senior must-know</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+// ---------- fixtures.ts ----------
+import { test as base, expect } from '@playwright/test';
+import { LoginPage } from './pages/LoginPage';
+import { CartPage } from './pages/CartPage';
+
+type PageFixtures = { loginPage: LoginPage; cartPage: CartPage };
+type WorkerFixtures = { apiToken: string };
+
+export const test = base.extend<PageFixtures, WorkerFixtures>({
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+  },
+
+  cartPage: async ({ page }, use) => {
+    const cart = new CartPage(page);
+    await use(cart);              // the test runs here
+    await cart.clear();           // teardown after the test, even if it failed
+  },
+
+  apiToken: [async ({}, use) => {
+    const token = await getTokenFromAuthServer();   // once per worker, not per test
+    await use(token);
+  }, { scope: 'worker' }],
+});
+
+export { expect };
+
+// ---------- tests/cart.spec.ts ----------
+import { test, expect } from '../fixtures';
+
+test('add to cart', async ({ cartPage }) => {
+  await cartPage.addItem('Laptop');
+  await expect(cartPage.count).toHaveText('1');
+});
+```
+    <p>Fixtures replace <code>beforeEach</code>/<code>afterEach</code>: setup and teardown sit together, are created only when a test asks for them, and compose (one fixture can use another).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Combine API and UI in one test (create data by API, verify in UI)</span><span class="t hot">Common</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+import { test, expect } from '@playwright/test';
+
+test('order created via API shows up in the UI', async ({ page, request }) => {
+  // Arrange: fast, reliable setup through the API
+  const res = await request.post('/api/orders', {
+    data: { product: 'Laptop', qty: 1 },
+    headers: { Authorization: `Bearer ${process.env.API_TOKEN}` },
+  });
+  expect(res.status()).toBe(201);
+  const { id } = await res.json();
+
+  // Act + Assert in the UI
+  await page.goto(`/orders/${id}`);
+  await expect(page.getByRole('heading', { name: `Order #${id}` })).toBeVisible();
+  await expect(page.getByText('Laptop')).toBeVisible();
+
+  // Clean up
+  await request.delete(`/api/orders/${id}`);
+});
+```
+    <p>This is how senior SDETs keep UI suites fast: only the behaviour under test goes through the UI; setup and cleanup go through the API.</p>
+  </div></details>
+</section>

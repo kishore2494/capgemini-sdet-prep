@@ -1,0 +1,489 @@
+
+<!-- ===================== 07 PLAYWRIGHT ===================== -->
+<section class="sec" id="playwright" data-short="Playwright">
+  <div class="eyebrow">Section 07 · Technical round · the core of both roles</div>
+  <h2>Playwright deep-dive</h2>
+  <p class="lead">Job 1 is literally titled "Playwright Automation", and Job 2 lists Playwright as preferred plus Playwright migration as a nice-to-have. Expect the most questions from this section. Practical tasks (POM, fixtures, auth, mocking) are in <a href="#scripts">Section 06</a>.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">Fundamentals</h3>
+
+  <details class="qa"><summary><span class="q">What is Playwright, and why would you choose it over Selenium?</span><span class="t hot">Opening question</span></summary><div class="a">
+    <p>Playwright is Microsoft's open-source framework for end-to-end testing of web apps. One API drives <b>Chromium (Chrome/Edge), Firefox and WebKit (Safari engine)</b>, with official bindings for TypeScript/JavaScript, Java, Python and .NET. <code>@playwright/test</code> is its built-in test runner.</p>
+    <ul>
+      <li><b>Auto-waiting</b> on every action, and <b>web-first assertions</b> that retry. That removes most explicit waits and most flakiness.</li>
+      <li><b>Browser contexts</b>: a fresh, isolated, incognito-like profile per test in milliseconds, so there's no state leakage and parallel runs are cheap.</li>
+      <li><b>Built-in runner</b> with fixtures, parallel workers, sharding, retries, projects (multi-browser) and HTML report. No TestNG/Grid plumbing needed.</li>
+      <li><b>Network control</b>: mock, modify or block requests; a built-in API testing client.</li>
+      <li><b>Debugging</b>: Trace Viewer (time-travel through each step with DOM snapshots and network), UI mode, Inspector, codegen.</li>
+      <li>Multiple tabs, iframes, shadow DOM, downloads and mobile emulation work out of the box.</li>
+    </ul>
+    <p class="say">We moved to Playwright mainly for stability and speed. Auto-waiting and web-first assertions removed most of our flaky waits, browser contexts let us run fully parallel without a Grid, and the trace viewer cut our failure-analysis time a lot. Selenium still wins on real-browser vendor coverage and ecosystem maturity, so we kept a small Selenium suite where we needed it.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How is Playwright's architecture different from Selenium's?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Selenium (W3C WebDriver):</b> the test sends each command as a separate <b>HTTP request</b> to a browser driver (chromedriver, geckodriver), which then controls the browser. One round-trip per command, and the client doesn't know when the page is "ready", so you write waits.</li>
+      <li><b>Playwright:</b> the test talks to a Playwright server over <b>one persistent WebSocket</b>, which drives browsers through their native debugging protocols (CDP for Chromium; Playwright's own patched builds for Firefox and WebKit). It is event-driven: Playwright <i>knows</i> about navigations, network requests and DOM changes, so it can auto-wait and intercept network traffic.</li>
+      <li>Playwright downloads and pins browser builds for each version (<code>npx playwright install</code>), so the browser and the tool always match. Selenium 4.6+ uses <b>Selenium Manager</b> to fetch the matching driver.</li>
+    </ul>
+```none
+Selenium:    Test --HTTP per command--> Browser driver --> Browser
+Playwright:  Test --one WebSocket--> Playwright server --CDP / patched protocol--> Browser
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Browser vs BrowserContext vs Page</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Browser</b>: one launched browser process (expensive; Playwright shares one per worker).</li>
+      <li><b>BrowserContext</b>: an isolated session inside that browser with its own cookies, localStorage, cache and permissions, like a fresh incognito profile. Cheap to create (milliseconds). <b>Each test gets its own context</b>, which is what makes tests independent.</li>
+      <li><b>Page</b>: one tab inside a context. A context can have several pages (popups, new tabs).</li>
+    </ul>
+    <p>Use case: test two users chatting by creating two contexts in one test, each logged in as a different user.</p>
+```typescript
+test('admin approves what a user submits', async ({ browser }) => {
+  const userCtx  = await browser.newContext({ storageState: 'playwright/.auth/user.json' });
+  const adminCtx = await browser.newContext({ storageState: 'playwright/.auth/admin.json' });
+  const userPage = await userCtx.newPage();
+  const adminPage = await adminCtx.newPage();
+  // user submits -> admin approves -> user sees "Approved"
+  await userCtx.close();
+  await adminCtx.close();
+});
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What is auto-waiting? Which checks does Playwright do before a click?</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>Before an action, Playwright waits (up to the action/test timeout) until the element passes <b>actionability checks</b>, retrying automatically:</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Check</th><th>Meaning</th><th>Used by</th></tr></thead>
+      <tbody>
+        <tr><td>Attached</td><td>the element is in the DOM</td><td>all actions</td></tr>
+        <tr><td>Visible</td><td>non-empty bounding box, not <code>visibility:hidden</code></td><td>click, fill, hover, check…</td></tr>
+        <tr><td>Stable</td><td>not animating (same position for two animation frames)</td><td>click, hover, check…</td></tr>
+        <tr><td>Receives events</td><td>not covered by another element (overlay, spinner)</td><td>click, hover, check…</td></tr>
+        <tr><td>Enabled</td><td>not <code>disabled</code></td><td>click, fill, check, selectOption…</td></tr>
+        <tr><td>Editable</td><td>enabled and not <code>readonly</code></td><td>fill, clear</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>click({ force: true })</code> skips the non-essential checks. It's a debugging tool, not a fix. If you need it, a real user probably can't click either.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Locator strategies: which ones, in which order, and what is "strict mode"?</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>Recommended order: <b>user-facing locators first</b>, because they survive CSS/DOM refactors and also check accessibility:</p>
+    <ol>
+      <li><code>page.getByRole('button', { name: 'Submit' })</code>: by ARIA role and accessible name. The first choice.</li>
+      <li><code>getByLabel('Email')</code>: form fields by their label.</li>
+      <li><code>getByPlaceholder('Search')</code>, <code>getByText('Welcome')</code>, <code>getByAltText</code>, <code>getByTitle</code>.</li>
+      <li><code>getByTestId('checkout-btn')</code>: an explicit test contract (<code>data-testid</code>; the attribute is configurable with <code>testIdAttribute</code>).</li>
+      <li><code>page.locator('css=…')</code> or <code>locator('xpath=…')</code>: last resort.</li>
+    </ol>
+```typescript
+const row = page.getByRole('row').filter({ hasText: 'Ravi' });          // filter by text
+await row.getByRole('button', { name: 'Edit' }).click();                  // chain: search inside row
+page.getByRole('listitem').filter({ has: page.getByText('In stock') });  // filter by child
+page.getByRole('link').nth(2);  page.getByRole('link').first();          // by position (fragile)
+page.getByRole('button', { name: 'Save' }).or(page.getByRole('button', { name: 'Update' }));
+```
+    <p><b>Strict mode:</b> a locator used for an action must match <b>exactly one</b> element. If it matches several, Playwright throws a "strict mode violation" instead of silently clicking the first one. Fix it by making the locator more specific (<code>filter</code>, chaining), not by adding <code>.first()</code> everywhere.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Locator vs ElementHandle (and why <code>$</code> / <code>$$</code> are discouraged)</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>A <b>Locator</b> is a lazy description of how to find an element. It's resolved again <b>every time</b> you act on it, so it never goes stale. It auto-waits and is strict.</li>
+      <li>An <b>ElementHandle</b> (<code>page.$()</code>) points to one specific DOM node. If the app re-renders, the handle is stale, much like Selenium's StaleElementReferenceException. It doesn't auto-wait for assertions.</li>
+      <li>For lists use <code>await locator.all()</code>, <code>count()</code>, <code>nth(i)</code> or <code>allInnerTexts()</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Web-first assertions vs generic assertions; soft assertions; <code>expect.poll</code> and <code>toPass</code></span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Web-first (async) assertions</b> take a locator or page and <b>retry</b> until they pass or time out (default 5 s): <code>await expect(locator).toBeVisible()</code>, <code>toHaveText</code>, <code>toContainText</code>, <code>toHaveValue</code>, <code>toHaveCount</code>, <code>toBeEnabled</code>, <code>toBeChecked</code>, <code>toHaveAttribute</code>, <code>toHaveURL</code>, <code>toHaveTitle</code>, <code>toHaveScreenshot</code>.</li>
+      <li><b>Generic assertions</b> check a plain value once, with no retry: <code>expect(count).toBe(3)</code>. A common bug is <code>expect(await loc.isVisible()).toBe(true)</code>: it checks once and doesn't wait. Use <code>await expect(loc).toBeVisible()</code>.</li>
+      <li><b>Soft assertions</b> (<code>expect.soft(...)</code>) record the failure but let the test continue, which is useful for checking many fields on one page.</li>
+      <li><code>expect.poll(fn)</code> retries any async function, for example polling an API until a status changes.</li>
+      <li><code>expect(async () =&gt; { ... }).toPass()</code> retries a whole block of steps until it passes.</li>
+    </ul>
+```typescript
+await expect(page.getByRole('status')).toHaveText('Order placed', { timeout: 10_000 });
+await expect.soft(page.getByTestId('name')).toHaveText('Asha');
+await expect.soft(page.getByTestId('city')).toHaveText('Hyderabad');
+await expect.poll(async () => (await request.get('/api/job/7')).json().then(j => j.state),
+  { timeout: 60_000, intervals: [1_000, 2_000, 5_000] }).toBe('DONE');
+await expect(async () => {
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.getByText('Report ready')).toBeVisible({ timeout: 2_000 });
+}).toPass({ timeout: 30_000 });
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What timeouts exist in Playwright and what are the defaults?</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Timeout</th><th>Default</th><th>Where to set</th></tr></thead>
+      <tbody>
+        <tr><td>Test timeout (whole test incl. hooks and fixtures)</td><td>30 s</td><td><code>timeout</code> in config, <code>test.setTimeout()</code>, <code>test.slow()</code> (×3)</td></tr>
+        <tr><td>Assertion (<code>expect</code>) timeout</td><td>5 s</td><td><code>expect: { timeout }</code>, or per assertion</td></tr>
+        <tr><td>Action timeout (click, fill…)</td><td>none (bounded by the test timeout)</td><td><code>use: { actionTimeout }</code></td></tr>
+        <tr><td>Navigation timeout (goto, waitForURL)</td><td>none (bounded by the test timeout)</td><td><code>use: { navigationTimeout }</code></td></tr>
+        <tr><td>Global timeout (entire run)</td><td>none</td><td><code>globalTimeout</code></td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What are fixtures? Name the built-in ones. Why are they better than hooks?</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>A <b>fixture</b> is a named piece of setup that a test asks for by destructuring it: <code>async ({ page, request }) =&gt; …</code>. Playwright creates only the fixtures a test uses, and tears them down after.</p>
+    <ul>
+      <li>Built-in: <code>page</code>, <code>context</code>, <code>browser</code>, <code>browserName</code>, <code>request</code> (API client), plus <code>testInfo</code> as the second argument.</li>
+      <li><b>Test-scoped</b> (default): created per test. <b>Worker-scoped</b> (<code>{ scope: 'worker' }</code>): once per worker process, for expensive things like a token or a DB connection.</li>
+      <li><b>Auto fixtures</b> (<code>{ auto: true }</code>) run for every test even if not requested, for things like logging or a global mock.</li>
+      <li>Why better than <code>beforeEach</code>: setup and teardown live in one place (code after <code>await use()</code> is teardown), they're reusable across files, composable (one fixture can depend on another), and lazy.</li>
+    </ul>
+    <p>Full example: <a href="#scripts">Section 06 → custom fixtures</a>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Hooks: beforeAll / beforeEach / afterEach / afterAll. What is the beforeAll gotcha?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><code>test.beforeEach</code> / <code>afterEach</code> run around every test in the file or <code>describe</code> block.</li>
+      <li><code>test.beforeAll</code> / <code>afterAll</code> run once <b>per worker</b>, not once per run. With 4 workers running tests from the same file, <code>beforeAll</code> can run 4 times. And after a test fails, the worker is restarted and <code>beforeAll</code> runs again.</li>
+      <li>So don't create shared test data in <code>beforeAll</code> and assume it's created once. Use a <b>setup project</b> (runs once before dependent projects) or <code>globalSetup</code>.</li>
+      <li>Don't share a <code>page</code> across tests from <code>beforeAll</code> unless the describe is <code>serial</code>: it breaks isolation.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Configuration &amp; execution</h3>
+
+  <details class="qa"><summary><span class="q">Walk me through your <code>playwright.config.ts</code></span><span class="t hot">Very common</span></summary><div class="a">
+```typescript
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  timeout: 30_000,                       // per test
+  expect: { timeout: 5_000 },            // per web-first assertion
+  fullyParallel: true,                   // tests inside a file also run in parallel
+  forbidOnly: !!process.env.CI,          // fail CI if someone committed test.only
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 4 : undefined,   // default: half the CPU cores
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['junit', { outputFile: 'results/junit.xml' }],   // for Jenkins / Azure DevOps test tabs
+  ],
+  use: {
+    baseURL: process.env.BASE_URL ?? 'https://qa.example.com',
+    headless: true,
+    viewport: { width: 1366, height: 768 },
+    actionTimeout: 10_000,
+    navigationTimeout: 30_000,
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+    testIdAttribute: 'data-testid',
+  },
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+    { name: 'firefox',  use: { ...devices['Desktop Firefox'] }, dependencies: ['setup'] },
+    { name: 'webkit',   use: { ...devices['Desktop Safari'] }, dependencies: ['setup'] },
+    { name: 'mobile',   use: { ...devices['Pixel 7'] }, dependencies: ['setup'] },
+  ],
+  webServer: process.env.CI ? undefined : {     // start the app locally before tests
+    command: 'npm run start', url: 'http://localhost:3000', reuseExistingServer: true,
+  },
+});
+```
+    <p><b>Projects</b> are named configurations: the same tests run against several browsers, devices or environments, and a project can depend on another (setup → tests).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How does parallel execution work? Workers, <code>fullyParallel</code>, serial mode, sharding</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li>Tests run in <b>worker processes</b>, each with its own browser. Workers share nothing, not even global variables.</li>
+      <li>By default <b>files</b> run in parallel, and tests <b>inside a file</b> run one after another in the same worker. <code>fullyParallel: true</code> (or <code>test.describe.configure({ mode: 'parallel' })</code>) spreads individual tests across workers.</li>
+      <li><code>test.describe.configure({ mode: 'serial' })</code> is for dependent steps: if one fails, the rest are skipped. Use it rarely; independent tests are better.</li>
+      <li><b>Sharding</b> splits the suite across machines: <code>npx playwright test --shard=1/4</code> on 4 CI agents, each producing a <b>blob</b> report, then <code>npx playwright merge-reports</code> builds one HTML report.</li>
+      <li>Parallel-safe data: use <code>testInfo.workerIndex</code> / <code>parallelIndex</code> to give each worker its own test user, or create unique data per test (timestamps, UUIDs).</li>
+    </ul>
+```yaml
+# GitHub Actions: 4 shards in parallel
+strategy:
+  fail-fast: false
+  matrix:
+    shard: [1/4, 2/4, 3/4, 4/4]
+steps:
+  - run: npx playwright test --shard=${{ matrix.shard }} --reporter=blob
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you handle flaky tests in Playwright?</span><span class="t hot">Asked in every senior round</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li><b>Detect:</b> <code>retries: 2</code> in CI. Playwright marks a test that passes on retry as <b>flaky</b> in the report, so it doesn't hide as "passed". Track flaky rate per test over time (HTML report history, ReportPortal or Allure trends).</li>
+      <li><b>Reproduce:</b> <code>npx playwright test my.spec.ts --repeat-each=20 --workers=4</code>, which surfaces timing and isolation bugs.</li>
+      <li><b>Diagnose with the trace</b> (<code>trace: 'on-first-retry'</code>): look at what was on screen, which network calls were pending, and console errors.</li>
+      <li><b>Fix the root cause</b>, usually one of:
+        <ul>
+          <li>a non-retrying check (<code>isVisible()</code>, <code>textContent()</code> then <code>expect</code>) → use web-first assertions;</li>
+          <li>acting before data loads → wait for the response or for a stable UI state, not <code>waitForTimeout</code>;</li>
+          <li>shared test data between parallel tests → unique data per test, API setup and cleanup;</li>
+          <li>order dependency → make each test independent;</li>
+          <li>fragile locators → role / label / test-id locators;</li>
+          <li>animations → <code>reducedMotion</code>, or disable animations in the test environment;</li>
+          <li>an unstable third-party dependency → mock it with <code>page.route</code>;</li>
+          <li>a missing <code>await</code> → enable the lint rule.</li>
+        </ul>
+      </li>
+      <li><b>Quarantine</b> what can't be fixed today: <code>test.fixme()</code> with a ticket ID, so it doesn't block the pipeline and isn't forgotten.</li>
+    </ol>
+    <p class="say">I treat flakiness as a bug. Retries in CI flag it, I reproduce it with repeat-each, read the trace, and fix the cause, usually a missing web-first assertion or shared test data. What I can't fix in the sprint I quarantine with fixme and a ticket. That took our flaky rate from about 8% to under 1%.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you debug a failing Playwright test? (Trace Viewer, UI mode, Inspector)</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Trace Viewer</b>: <code>trace: 'on-first-retry'</code> or <code>'retain-on-failure'</code> gives a <code>trace.zip</code>; open it with <code>npx playwright show-trace trace.zip</code> or in the HTML report. It shows every action with <b>before/after DOM snapshots</b>, the locator used, network calls, console logs, errors and source lines. It's the best tool for CI-only failures.</li>
+      <li><b>UI mode</b>: <code>npx playwright test --ui</code> gives watch mode, time travel through steps, and a locator picker.</li>
+      <li><b>Inspector</b>: <code>npx playwright test --debug</code> (or <code>PWDEBUG=1</code>) steps through actions; <code>await page.pause()</code> stops at a point.</li>
+      <li><code>--headed</code>, <code>launchOptions: { slowMo: 500 }</code>, and the <b>VS Code extension</b> (run, debug, pick locator, record).</li>
+      <li>Listen to the browser: <code>page.on('console', m =&gt; console.log(m.text()))</code>, <code>page.on('pageerror', …)</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What is codegen and would you use its output as-is?</span><span class="t easy">Easy</span></summary><div class="a">
+    <p><code>npx playwright codegen https://app.example.com</code> opens a browser and records your actions as test code with recommended locators. It's great for finding good locators fast and for learning the API. I wouldn't commit its output as-is: it has no page objects, no assertions of business meaning, and no data handling. I refactor it into the framework.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Tags, annotations and filtering: skip, fixme, fail, slow, only, grep</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+test('checkout with UPI', { tag: ['@smoke', '@payments'] }, async ({ page }) => { /* ... */ });
+
+test('export to PDF', {
+  annotation: { type: 'issue', description: 'https://jira.example.com/browse/QA-123' },
+}, async ({ page }) => { /* ... */ });
+
+test('safari only bug', async ({ page, browserName }) => {
+  test.skip(browserName !== 'webkit', 'Only relevant on WebKit');
+  test.slow();                    // triples the timeout for this test
+});
+
+test.fixme('known broken: QA-456', async ({ page }) => { /* not run */ });
+test.fail('documents a known bug: passes only while the bug exists', async ({ page }) => { /* ... */ });
+// test.only(...) runs only this test; forbidOnly blocks it in CI
+```
+```bash
+npx playwright test --grep @smoke
+npx playwright test --grep @regression --grep-invert @slow
+npx playwright test -g "checkout"           # by title text
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The CLI commands you should know by heart</span><span class="t hot">Quick-fire</span></summary><div class="a">
+```bash
+npm init playwright@latest                    # scaffold a project
+npx playwright install --with-deps            # browsers + OS libraries (CI)
+npx playwright test                           # run everything
+npx playwright test tests/login.spec.ts:12    # one test by file and line
+npx playwright test --project=chromium --headed
+npx playwright test --workers=4 --retries=2
+npx playwright test --shard=2/4               # part 2 of 4 (CI machines)
+npx playwright test --last-failed             # re-run only the failures
+npx playwright test --repeat-each=20          # hunt flakiness
+npx playwright test --ui                      # UI mode
+npx playwright test --debug                   # Inspector
+npx playwright test --update-snapshots        # accept new visual baselines
+npx playwright codegen https://example.com
+npx playwright show-report
+npx playwright show-trace trace.zip
+npx playwright merge-reports --reporter html ./blob-report
+```
+  </div></details>
+
+  <h3 class="sub">Network, API, visual, emulation</h3>
+
+  <details class="qa"><summary><span class="q">Network interception: route, fulfil, abort, waitForResponse, HAR</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><code>page.route(urlPattern, handler)</code> intercepts requests. In the handler: <code>route.fulfill()</code> (mock a response), <code>route.continue({ headers })</code> (modify the request), <code>route.abort()</code> (block it), <code>route.fetch()</code> (call the real server, then change the response).</li>
+      <li><code>context.route()</code> applies to every page in the context.</li>
+      <li><code>page.waitForResponse(predicate)</code> / <code>waitForRequest</code>: wait for, and assert on, real traffic. Start the wait <b>before</b> the action that triggers it.</li>
+      <li><b>HAR</b>: record real traffic once (<code>recordHar</code> or <code>routeFromHAR(file, { update: true })</code>), then replay it offline with <code>page.routeFromHAR(file)</code> for stable, backend-independent UI tests.</li>
+    </ul>
+    <p>Examples: <a href="#scripts">Section 06 → mock or modify an API response</a>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you do API testing with Playwright?</span><span class="t hot">Very common</span></summary><div class="a">
+```typescript
+import { test, expect } from '@playwright/test';
+
+test('booking API: create, read, delete', async ({ request }) => {
+  const create = await request.post('/api/bookings', { data: { guest: 'Asha', nights: 2 } });
+  expect(create.status()).toBe(201);
+  const booking = await create.json();
+  expect(booking).toMatchObject({ guest: 'Asha', nights: 2 });
+
+  const read = await request.get(`/api/bookings/${booking.id}`);
+  await expect(read).toBeOK();                              // any 2xx
+  expect(await read.json()).toHaveProperty('id', booking.id);
+
+  const del = await request.delete(`/api/bookings/${booking.id}`);
+  expect(del.status()).toBe(204);
+});
+```
+    <ul>
+      <li>The <code>request</code> fixture is an <code>APIRequestContext</code> that uses <code>baseURL</code> and <code>extraHTTPHeaders</code> from the config (for example an <code>Authorization</code> header).</li>
+      <li><code>page.request</code> <b>shares cookies</b> with the browser context, so you can call APIs as the logged-in UI user. The standalone <code>request</code> fixture doesn't share them.</li>
+      <li>Outside tests: <code>const api = await request.newContext({ baseURL })</code> (import <code>request</code> from <code>@playwright/test</code>), useful in global setup.</li>
+      <li>For schema validation, add a library such as <code>ajv</code> or <code>zod</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Visual regression testing with <code>toHaveScreenshot</code></span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+await expect(page).toHaveScreenshot('dashboard.png', {
+  maxDiffPixelRatio: 0.01,                          // tolerate 1% pixel difference
+  mask: [page.getByTestId('last-updated')],         // hide dynamic content
+  animations: 'disabled',
+});
+await expect(page.getByRole('navigation')).toHaveScreenshot();   // element-level
+```
+    <ul>
+      <li>The first run creates the baseline. Later runs compare against it; failures produce expected / actual / diff images in the report.</li>
+      <li>Update intentionally with <code>--update-snapshots</code> and review the diff in the PR.</li>
+      <li>Baselines depend on OS, browser and fonts, so generate and compare them in the <b>same Docker image</b> that CI uses.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Mobile emulation, geolocation, locale, timezone, permissions, offline</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+// at the top of a spec file (or in a project in the config)
+import { test, devices } from '@playwright/test';
+
+test.use({
+  ...devices['iPhone 13'],                          // viewport, user agent, touch, device scale
+  locale: 'en-IN',
+  timezoneId: 'Asia/Kolkata',
+  geolocation: { latitude: 17.385, longitude: 78.4867 },   // Hyderabad
+  permissions: ['geolocation'],
+  colorScheme: 'dark',
+});
+
+test('store finder shows Hyderabad stores', async ({ page, context }) => {
+  await page.goto('/stores');
+  await context.setOffline(true);                   // test offline behaviour
+});
+```
+    <p>Be honest in interviews: this is <b>emulation</b> of a mobile browser on desktop engines, not a real device. For real iOS/Android you'd use a device cloud (BrowserStack, Sauce Labs) or Appium.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Reporting: built-in reporters, Allure, ReportPortal; <code>test.step</code></span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Built-in: <code>list</code>, <code>line</code>, <code>dot</code>, <code>html</code>, <code>json</code>, <code>junit</code> (for Jenkins/Azure DevOps), <code>blob</code> (for merging shards), <code>github</code> (annotations in PRs).</li>
+      <li>Third-party: <code>allure-playwright</code>, and ReportPortal's agent <code>@reportportal/agent-js-playwright</code> (Job 2 lists ReportPortal).</li>
+      <li><code>test.step('Add item to cart', async () =&gt; { … })</code> groups actions into readable steps in the report and trace. Wrapping page-object methods in steps makes reports read like business flows.</li>
+      <li><code>testInfo.attach()</code> adds files or JSON to a test's report entry.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Global setup vs setup projects</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><code>globalSetup: './global-setup.ts'</code> runs a plain function once before everything. It has no fixtures and doesn't appear in the HTML report or traces.</li>
+      <li>A <b>setup project</b> (<code>testMatch: /.*\.setup\.ts/</code> plus <code>dependencies: ['setup']</code>) is a normal test file: it can use fixtures, shows up in the report, records traces, and can be retried. This is the recommended way, for example for logging in once and saving <code>storageState</code>.</li>
+      <li>Teardown: a project's <code>teardown</code> property points to a cleanup project.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Playwright with Java, and migration</h3>
+
+  <details class="qa"><summary><span class="q">Playwright for Java: how does it differ from the TypeScript version?</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.AriaRole;
+import org.testng.annotations.*;
+import java.util.regex.Pattern;
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+public class LoginPwTest {
+    private Playwright playwright;
+    private Browser browser;
+    private BrowserContext context;
+    private Page page;
+
+    @BeforeClass
+    public void launch() {
+        playwright = Playwright.create();                 // not thread-safe: one per thread
+        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+    }
+
+    @BeforeMethod
+    public void newContext() {
+        context = browser.newContext();                   // isolation per test
+        page = context.newPage();
+    }
+
+    @Test
+    public void validLogin() {
+        page.navigate("https://example.com/login");
+        page.getByLabel("Username").fill("standard_user");
+        page.getByLabel("Password").fill(System.getenv("APP_PASSWORD"));
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).click();
+        assertThat(page).hasURL(Pattern.compile(".*/dashboard"));   // auto-retrying assertion
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void closeContext() { context.close(); }
+
+    @AfterClass(alwaysRun = true)
+    public void close() { browser.close(); playwright.close(); }
+}
+```
+    <ul>
+      <li>Same engine, same auto-waiting and locators, and auto-retrying <code>assertThat</code>.</li>
+      <li><b>No built-in test runner</b>: you use TestNG or JUnit 5, so there are no fixtures, projects, sharding, retries or HTML report out of the box. You build that with TestNG and Maven, like a Selenium framework.</li>
+      <li><code>Playwright</code> objects aren't thread-safe: create one per thread (<code>ThreadLocal</code>) for parallel runs.</li>
+      <li>Traces: <code>context.tracing().start(...)</code> / <code>stop(new Tracing.StopOptions().setPath(...))</code>.</li>
+      <li>Good fit when the team and utilities are Java-heavy, which can make a Selenium → Playwright migration much cheaper.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Selenium vs Playwright: give a side-by-side comparison</span><span class="t hot">Very common</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th></th><th>Selenium 4</th><th>Playwright</th></tr></thead>
+      <tbody>
+        <tr><td>Protocol</td><td>W3C WebDriver over HTTP (plus BiDi)</td><td>WebSocket; CDP / patched browsers</td></tr>
+        <tr><td>Waiting</td><td>manual explicit waits</td><td>auto-wait + retrying assertions</td></tr>
+        <tr><td>Browsers</td><td>Chrome, Firefox, Edge, <b>real Safari</b>, IE mode</td><td>Chromium, Firefox, WebKit (Safari engine)</td></tr>
+        <tr><td>Languages</td><td>Java, C#, Python, JS, Ruby, Kotlin</td><td>TS/JS, Java, Python, .NET</td></tr>
+        <tr><td>Test runner</td><td>bring your own (TestNG, JUnit)</td><td>built in (TS); JUnit/TestNG for Java</td></tr>
+        <tr><td>Parallel / scale</td><td>TestNG threads + Grid / Selenoid</td><td>workers + sharding, no grid needed</td></tr>
+        <tr><td>Isolation</td><td>new driver session per test (slow)</td><td>new browser context per test (ms)</td></tr>
+        <tr><td>Network mocking</td><td>limited (CDP/BiDi, proxies)</td><td>first-class <code>route()</code></td></tr>
+        <tr><td>Debugging</td><td>logs, screenshots</td><td>Trace Viewer, UI mode, Inspector</td></tr>
+        <tr><td>Tabs / frames / shadow DOM</td><td>switchTo; getShadowRoot()</td><td>Page objects; frameLocator; pierces shadow DOM</td></tr>
+        <tr><td>Mobile</td><td>Appium (real devices)</td><td>emulation only</td></tr>
+        <tr><td>Maturity</td><td>20 years, huge ecosystem</td><td>younger, fast-moving, very active</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How would you migrate a large Selenium suite to Playwright?</span><span class="t hot">Job 2 nice-to-have</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li><b>Assess:</b> inventory the suite (count, run time, flaky rate, business value). Drop dead or duplicate tests; don't migrate junk. Choose the language: TypeScript for the full runner, or <b>Playwright Java</b> to reuse Java utilities and skills.</li>
+      <li><b>Build the skeleton first:</b> config, projects, fixtures, page-object base, auth with <code>storageState</code>, API helpers, reporting (HTML + ReportPortal/Allure), CI job, lint rules.</li>
+      <li><b>Pilot:</b> migrate 10–20 critical smoke flows, run them next to the Selenium versions for a few weeks, and compare stability and time.</li>
+      <li><b>Translate concepts, not lines:</b>
+        <ul>
+          <li>explicit waits → delete (auto-wait + web-first assertions);</li>
+          <li><code>By</code> locators → <code>getByRole</code> / <code>getByTestId</code>;</li>
+          <li><code>switchTo().window/frame</code> → <code>waitForEvent('popup')</code> / <code>frameLocator</code>;</li>
+          <li>TestNG listeners → <code>screenshot</code> / <code>trace</code> / reporters config;</li>
+          <li>DataProvider → parameterised loops or fixtures;</li>
+          <li>Grid / Selenoid → workers + <code>--shard</code> in CI containers;</li>
+          <li>UI setup steps → API calls.</li>
+        </ul>
+      </li>
+      <li><b>Migrate in waves</b> by priority (smoke, then critical regression, then the long tail). A Selenium test is retired once its Playwright replacement is green for N consecutive runs. Both suites run in CI during the transition.</li>
+      <li><b>Enable the team:</b> pairing, a coding guide, PR reviews. AI tools (Copilot, Cursor, Claude) can draft conversions, but every converted test is reviewed and run.</li>
+      <li><b>Measure and report:</b> run time, flaky rate, maintenance hours, defects found. Example: "regression 4h → 35 min, flaky 9% → 1%".</li>
+    </ol>
+    <p><b>Risks to name:</b> WebKit is not real Safari (keep a few real-browser runs on a cloud grid), learning curve, reporting integrations, and features with no Playwright equivalent (native mobile, desktop apps).</p>
+  </div></details>
+</section>

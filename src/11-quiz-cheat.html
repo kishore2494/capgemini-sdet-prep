@@ -1,0 +1,146 @@
+
+<!-- ===================== 14 QUIZ ===================== -->
+<section class="sec" id="quiz" data-short="Practice quiz">
+  <div class="eyebrow">Section 14 · Practice</div>
+  <h2>Practice quiz</h2>
+  <p class="lead">About 80 questions across Java, output prediction, Playwright, Selenium, TestNG, XPath, API, TypeScript and CI/CD. Pick a topic, or take a mixed round of 20. Wrong answers are saved, so you can retry only your mistakes. Keys: <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> for next.</p>
+  <div id="quiz-app" class="quiz" aria-live="polite">
+    <div class="quiz-body">Loading quiz…</div>
+  </div>
+</section>
+
+<!-- ===================== 15 CHEAT SHEET ===================== -->
+<section class="sec" id="cheat" data-short="Cheat sheet">
+  <div class="eyebrow">Section 15 · Saturday morning</div>
+  <h2>Night-before cheat sheet</h2>
+  <p class="lead">One read, 15 minutes. If something here feels unfamiliar, jump back to its section. Don't learn anything new on Saturday.</p>
+  <div class="sec-tools"><button class="chip-btn" type="button" onclick="window.print()">Print this page</button></div>
+
+  <div class="cheat">
+    <div class="card">
+      <h4>Coding round, every time</h4>
+      <ol>
+        <li>Repeat the problem; ask about edge cases (empty, case, spaces, duplicates).</li>
+        <li>Say the approach in one sentence before typing.</li>
+        <li>Full class + <code>main</code> + imports. Check <code>length</code> vs <code>length()</code> and <code>equals</code> vs <code>==</code>.</li>
+        <li>Dry-run aloud with a sample input; write the expected output.</li>
+        <li>State time and space complexity; offer a second way.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>Three patterns</h4>
+      <ul>
+        <li><b>Count array</b> <code>int[256]</code>: duplicates, frequency, anagram, first unique, "without collections".</li>
+        <li><b>Two pointers</b>: reverse, palindrome, sorted-array dedupe, merge.</li>
+        <li><b>HashMap/Set</b>: frequency (<code>merge(k,1,Integer::sum)</code>), duplicates (<code>!set.add(x)</code>), two-sum.</li>
+        <li>Second largest: track <code>first</code> and <code>second</code>; skip <code>n == first</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>TestNG order</h4>
+      <p><code>BeforeSuite → BeforeTest → BeforeClass → BeforeMethod → @Test → AfterMethod → AfterClass → AfterTest → AfterSuite</code></p>
+      <ul>
+        <li><code>@BeforeTest</code> = before each <code>&lt;test&gt;</code> in testng.xml.</li>
+        <li>Priority default 0; lower first; ties alphabetical.</li>
+        <li>Soft assert needs <code>assertAll()</code>.</li>
+        <li>Retry: <code>IRetryAnalyzer</code> + <code>IAnnotationTransformer</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Selenium: waits and exceptions</h4>
+      <ul>
+        <li>Implicit (global, presence only) · explicit (condition) · fluent (polling + ignore). Don't mix.</li>
+        <li>Stale → re-find after the DOM refresh; keep <code>By</code>, not WebElement.</li>
+        <li>Click intercepted → wait for the overlay to go, scroll; JS click as a last resort.</li>
+        <li>NoSuchElement → locator, wait, iframe, window.</li>
+        <li><code>close()</code> = window, <code>quit()</code> = session.</li>
+        <li><code>ThreadLocal&lt;WebDriver&gt;</code> for parallel runs.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>XPath must-knows</h4>
+      <ul>
+        <li><code>normalize-space()='Text'</code> beats <code>text()=</code> (nested tags).</li>
+        <li><code>contains(@class,'x')</code>, <code>starts-with(@id,'user_')</code>.</li>
+        <li>Row by cell: <code>//tr[td[normalize-space()='Ravi']]//button</code>.</li>
+        <li>Axes: <code>parent</code>, <code>ancestor</code>, <code>following-sibling</code>, <code>preceding-sibling</code>, <code>following</code>, <code>preceding</code>.</li>
+        <li><code>(//a)[2]</code> ≠ <code>//a[2]</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Playwright in 8 lines</h4>
+      <ul>
+        <li>Browser → <b>Context per test</b> (isolation) → Page.</li>
+        <li>Auto-wait: attached, visible, stable, receives events, enabled.</li>
+        <li>Locators: <code>getByRole</code> &gt; <code>getByLabel</code> &gt; text &gt; <code>getByTestId</code> &gt; CSS/XPath. Strict mode = one match.</li>
+        <li><code>await expect(loc).toBeVisible()</code> retries (5 s); generic <code>expect(x)</code> doesn't.</li>
+        <li>Timeouts: test 30 s, expect 5 s, action/navigation none.</li>
+        <li>Fixtures via <code>test.extend</code>; <code>beforeAll</code> runs per worker.</li>
+        <li><code>storageState</code> + setup project; <code>page.route</code> to mock.</li>
+        <li>Flaky: retries → "flaky" label, trace on first retry, <code>--repeat-each</code>, fix the root cause.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Playwright CLI</h4>
+```bash
+npx playwright test --project=chromium --headed
+npx playwright test --grep @smoke --workers=4
+npx playwright test --shard=1/4
+npx playwright test --last-failed
+npx playwright test --ui | --debug
+npx playwright codegen <url>
+npx playwright show-trace trace.zip
+```
+    </div>
+    <div class="card">
+      <h4>HTTP</h4>
+      <ul>
+        <li>Idempotent: GET, PUT, DELETE (not POST). PUT = replace, PATCH = partial.</li>
+        <li>200 OK · 201 Created · 204 No Content · 400 Bad · <b>401 not authenticated</b> · <b>403 not allowed</b> · 404 · 409 Conflict · 422 Validation · 429 Rate limit · 500/502/503/504.</li>
+        <li>GraphQL: one POST endpoint, errors come with <b>200 + <code>errors</code></b>, so assert on it.</li>
+        <li>OAuth for automation: client credentials; cache the token until expiry.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>REST Assured skeleton</h4>
+```java
+given().spec(req).body(payload)
+.when().post("/bookings")
+.then().statusCode(201)
+  .body("guest", equalTo("Asha"))
+  .time(lessThan(2000L))
+  .extract().path("id");
+```
+    </div>
+    <div class="card">
+      <h4>Git &amp; CI</h4>
+      <ul>
+        <li>merge keeps history; rebase linearises (never on shared branches).</li>
+        <li>revert = safe undo on shared branches; reset rewrites history.</li>
+        <li><code>npm ci</code> in CI; <code>mvn -B clean test -DsuiteXmlFile=…</code>.</li>
+        <li>PR: smoke ≤ 10 min (blocks merge) · nightly: full regression · post-deploy: smoke.</li>
+        <li>SonarQube = quality gate; ReportPortal = history + ML failure triage.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>"Explain your framework" in 5 lines</h4>
+      <ol>
+        <li>Hybrid: POM + data-driven; Java/Selenium/TestNG/Maven and Playwright/TS.</li>
+        <li>Layers: tests → pages → core (DriverFactory, config) → utils → listeners/reports.</li>
+        <li>Data from JSON/Excel; env config; secrets from CI.</li>
+        <li>Parallel (ThreadLocal / workers), Docker/Selenoid, Jenkins or GitHub Actions.</li>
+        <li>Reports, screenshots/traces on failure, retry + flaky tracking, SonarQube.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>Behaviour reminders</h4>
+      <ul>
+        <li>Answer with "in my project we…" plus a number.</li>
+        <li>Think out loud in coding; silence is the worst signal.</li>
+        <li>Don't know? Say how you'd find out; never bluff.</li>
+        <li>Be honest about CTC and notice period.</li>
+        <li>Always ask 2 questions at the end.</li>
+      </ul>
+    </div>
+  </div>
+</section>

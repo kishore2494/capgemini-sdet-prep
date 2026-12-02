@@ -1,0 +1,245 @@
+
+<!-- ===================== 01 START HERE ===================== -->
+<section class="sec" id="home" data-short="Start here" style="padding-top:0;border-top:0;margin-top:0">
+  <div class="hero">
+    <div class="eyebrow">Study guide · Playwright · Selenium · Java · TypeScript · API</div>
+    <h1>Crack the Capgemini SDET interview</h1>
+    <p>Everything to revise before Saturday's drive, in one place: the coding-round programs with solutions, the technical questions for both roles, scenario answers for a senior SDET, a practice quiz and a one-page cheat sheet.</p>
+    <div class="countdown" data-target="2026-12-05T09:00:00+05:30">
+      <div class="cd-box"><b data-cd="d">–</b><span>days</span></div>
+      <div class="cd-box"><b data-cd="h">–</b><span>hours</span></div>
+      <div class="cd-box"><b data-cd="m">–</b><span>minutes</span></div>
+      <div class="cd-note">to Saturday 5 Dec, 9:00 AM</div>
+    </div>
+  </div>
+
+  <h3 class="sub">How to use this guide</h3>
+  <div class="grid2">
+    <div class="card"><h4>1 · Know the day</h4><p>Read <a href="#day">Interview day</a> first (10 minutes). It tells you what each round tests and how to behave in the coding round.</p></div>
+    <div class="card"><h4>2 · Write code by hand</h4><p>For every program in <a href="#java-coding">Java programs</a>, close the answer and write it in Notepad or on paper. No IDE, no autocomplete. That is how the written round feels.</p></div>
+    <div class="card"><h4>3 · Answer out loud, then reveal</h4><p>Read each question, say your answer out loud, then open the card. If you got it right, press <b>Mark as known</b>. The sidebar tracks what's left.</p></div>
+    <div class="card"><h4>4 · Quiz, then cheat sheet</h4><p>Take the <a href="#quiz">practice quiz</a> until you score 80%+ in every topic. Saturday morning, read only the <a href="#cheat">cheat sheet</a>.</p></div>
+  </div>
+
+  <h3 class="sub">The two roles <small>both are open, prepare for both</small></h3>
+  <div class="grid2">
+    <div class="card jd-card">
+      <h4><span class="t jd1">Job 1</span> Playwright Automation</h4>
+      <div class="meta">Hyderabad · 4+ years · Permanent · Quality Engineering &amp; Testing · ref 474219</div>
+      <ul>
+        <li>4+ yrs IT, <b>1+ yr hands-on Playwright with TypeScript/JavaScript</b></li>
+        <li><b>Strong Core Java</b>: OOP, collections, exception handling, coding standards</li>
+        <li><b>Extensive Selenium WebDriver</b></li>
+        <li>Frameworks <b>from scratch</b>: Hybrid, POM, Data-Driven, Keyword-Driven, BDD</li>
+        <li>TestNG, JUnit, Cucumber</li>
+        <li>API testing: REST Assured / Postman / Karate</li>
+        <li>Git / GitHub / Bitbucket; CI/CD with Jenkins, Azure DevOps or GitLab CI</li>
+      </ul>
+    </div>
+    <div class="card jd-card">
+      <h4><span class="t jd2">Job 2</span> SDET · Java / TypeScript</h4>
+      <div class="meta">Bangalore · Hyderabad · Pune · Chennai · Hybrid · 7–12 years</div>
+      <ul>
+        <li>Strong Java <b>or</b> TypeScript; <b>Playwright preferred</b>, Selenium WebDriver, TestNG</li>
+        <li>POM, <b>advanced XPath strategies</b></li>
+        <li>Microservices &amp; cloud-native testing; <b>REST and GraphQL</b> API testing</li>
+        <li><b>Spring Framework for API clients</b></li>
+        <li>Maven, npm, Git, Jenkins, GitHub Actions</li>
+        <li>Docker / Selenoid execution; SonarQube; ReportPortal</li>
+        <li>Nice to have: <b>Playwright migration</b>, AI tools (Copilot, Cursor, Claude)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout key">
+    <b class="h">Read this</b>
+    <p>The two roles overlap about 80%. The difference is depth: <b>Job 1</b> (4+ yrs) checks that you can code and build a framework. <b>Job 2</b> (7–12 yrs) also checks that you can <b>design</b> one, run it in CI at scale, and lead a Selenium → Playwright migration. Job 2's description mentions a Disney SDET skillset checklist, so the client is likely a media / streaming business. One good story about video or content testing will help there.</p>
+  </div>
+
+  <h3 class="sub">Skill map: what to prioritise</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Skill</th><th class="c">Job 1</th><th class="c">Job 2</th><th>Priority</th><th>Section</th></tr></thead>
+      <tbody>
+        <tr><td>Coding programs (strings, arrays, numbers)</td><td class="c yes">✓</td><td class="c yes">✓</td><td><span class="t hot">Top</span></td><td><a href="#java-coding">04</a> · <a href="#ts-coding">05</a></td></tr>
+        <tr><td>Playwright with TypeScript</td><td class="c yes">✓ 1+ yr</td><td class="c yes">✓ preferred</td><td><span class="t hot">Top</span></td><td><a href="#playwright">07</a></td></tr>
+        <tr><td>Core Java: OOP, collections, exceptions</td><td class="c yes">✓</td><td class="c yes">✓</td><td><span class="t hot">Top</span></td><td><a href="#java-theory">09</a></td></tr>
+        <tr><td>Selenium WebDriver + TestNG</td><td class="c yes">✓</td><td class="c yes">✓</td><td><span class="t med">High</span></td><td><a href="#selenium">08</a></td></tr>
+        <tr><td>Framework design: POM, Hybrid, Data/Keyword-driven, BDD</td><td class="c yes">✓</td><td class="c yes">✓</td><td><span class="t med">High</span></td><td><a href="#framework">11</a></td></tr>
+        <tr><td>Advanced XPath</td><td class="c">implied</td><td class="c yes">✓</td><td><span class="t med">High</span></td><td><a href="#selenium">08</a></td></tr>
+        <tr><td>REST API testing (REST Assured, Postman)</td><td class="c yes">✓</td><td class="c yes">✓</td><td><span class="t med">High</span></td><td><a href="#api">10</a></td></tr>
+        <tr><td>CI/CD: Jenkins, GitHub Actions, Azure DevOps; Git</td><td class="c yes">✓</td><td class="c yes">✓</td><td><span class="t med">High</span></td><td><a href="#framework">11</a></td></tr>
+        <tr><td>GraphQL, Spring API clients, microservices</td><td class="c no">–</td><td class="c yes">✓</td><td><span class="t">Medium</span></td><td><a href="#api">10</a></td></tr>
+        <tr><td>Docker, Selenoid, SonarQube, ReportPortal, Maven/npm</td><td class="c no">–</td><td class="c yes">✓</td><td><span class="t">Medium</span></td><td><a href="#framework">11</a></td></tr>
+        <tr><td>Selenium → Playwright migration, AI tools</td><td class="c no">–</td><td class="c yes">nice</td><td><span class="t">Medium</span></td><td><a href="#playwright">07</a> · <a href="#scenarios">12</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===================== 02 INTERVIEW DAY ===================== -->
+<section class="sec" id="day" data-short="Interview day">
+  <div class="eyebrow">Section 02 · Know the format</div>
+  <h2>Interview day: rounds and how to win each</h2>
+  <p class="lead">Capgemini weekend drives for automation roles usually run several rounds on the same day, back to back. The order and number vary by city and account, so treat this as the likely shape, not a promise. It is based on candidates' reports from 2025–2026 drives.</p>
+
+  <div class="rounds">
+    <div class="round"><div>
+      <h4>Coding / written round <span class="dur">· 30–60 min</span></h4>
+      <p>Usually 2–3 <b>Java programs</b> on paper, in a plain editor or on a shared screen: string and array problems such as counting vowels and consonants, finding duplicate characters <b>without collections</b>, second-largest number, removing duplicates, reversing a string. Some drives add MCQs or a short Selenium / Playwright snippet.</p>
+      <p><b>Win it by</b> writing complete, compiling code (class, <code>main</code>, imports), handling edge cases, and testing it with a sample input by hand. → <a href="#java-coding">Section 04</a></p>
+    </div></div>
+    <div class="round"><div>
+      <h4>Technical round 1 (L1) <span class="dur">· 45–60 min</span></h4>
+      <p>Starts with <b>"tell me about yourself"</b> and <b>"explain your framework"</b>. Then Playwright / Selenium concepts, locators (they may give a live site and ask for XPaths), waits, TestNG, Java OOP and collections, API testing, Git, CI/CD. Expect <b>live coding</b>: one program plus one small automation script.</p>
+      <p><b>Win it by</b> answering with examples from your own project ("in my framework we…"), not textbook definitions.</p>
+    </div></div>
+    <div class="round"><div>
+      <h4>Technical round 2 / Managerial <span class="dur">· 30–45 min</span></h4>
+      <p>For the 7–12 year role this is about <b>design and ownership</b>: framework architecture, flaky tests, how to cut suite time, Selenium → Playwright migration, test strategy for microservices, CI/CD pipeline design, mentoring, Agile, handling a production defect. The manager may still ask you to write a program.</p>
+      <p><b>Win it by</b> using structure (STAR) and numbers: "cut regression from 6h to 50 min", "flaky rate from 12% to 2%". → <a href="#scenarios">Section 12</a></p>
+    </div></div>
+    <div class="round"><div>
+      <h4>HR round <span class="dur">· 15–20 min</span></h4>
+      <p>Current and expected CTC, notice period, location and hybrid preference, reason for change, documents. Sometimes a <b>client round</b> is scheduled later for client-facing accounts. → <a href="#hr">Section 13</a></p>
+    </div></div>
+  </div>
+
+  <h3 class="sub">Coding round tactics</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>Before you write</h4>
+      <ul>
+        <li>Repeat the problem back and ask about edge cases: empty or null input, case sensitivity, spaces, negatives, duplicates.</li>
+        <li>Say the approach in one sentence: "I'll count each character with an int array of size 256, then print the ones with count above 1."</li>
+        <li>If they say <b>"without built-in methods / collections"</b>, use <code>char[]</code>, loops and an <code>int[256]</code> count array.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>While and after you write</h4>
+      <ul>
+        <li>Write the full class: <code>public class</code>, <code>main</code>, <code>import java.util.*;</code>. Paper has no autocomplete.</li>
+        <li>Use clear names (<code>count</code>, <code>left</code>, <code>right</code>), not <code>a1</code>, <code>x</code>.</li>
+        <li>Dry-run with a sample input out loud and write the expected output as a comment.</li>
+        <li>State the complexity: "O(n) time, O(1) extra space".</li>
+        <li>Offer a second way: "with Java 8 streams it would be…"</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <b class="h">Common ways people fail this round</b>
+    <ul>
+      <li>Code that doesn't compile: a missing semicolon, <code>length</code> vs <code>length()</code>, <code>String</code> compared with <code>==</code>.</li>
+      <li>Using <code>HashMap</code> after being told "no collections".</li>
+      <li>Going silent for 10 minutes. Think out loud; interviewers score the reasoning too.</li>
+      <li>Not testing an edge case such as <code>"aabb"</code> or a single character.</li>
+    </ul>
+  </div>
+
+  <h3 class="sub">The two questions you will definitely get</h3>
+
+  <details class="qa"><summary><span class="q">Tell me about yourself (90-second version for an SDET)</span><span class="t hot">Every round</span></summary><div class="a">
+    <p>Keep it to 90 seconds: who you are, what you've built, the tools, one achievement with a number, and why this role. Use this shape and fill in your real details:</p>
+    <p class="say">I'm an SDET with N years of experience in test automation for web and API layers. In my current project at [company] I test a [domain] application. I designed and maintain our automation framework: Playwright with TypeScript for UI, plus Java with Selenium and TestNG for our older suite, and REST Assured for APIs. It runs in Jenkins on every pull request, in parallel in Docker. My biggest contribution was [one result with a number, e.g. "cutting the regression run from 5 hours to 40 minutes by moving to Playwright with sharding"]. I also mentor two juniors and review their test code. I'm looking for a role where I can own automation strategy across UI, API and CI/CD, which is what this position is about.</p>
+    <ul>
+      <li>Don't recite your resume line by line, and don't start with school.</li>
+      <li>End on something they want to ask about, like your framework or a migration.</li>
+      <li>Rehearse it aloud 5 times. It should sound natural, not memorised.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Explain your automation framework</span><span class="t hot">Asked in almost every L1</span></summary><div class="a">
+    <p>Interviewers want to hear <b>layers</b>, <b>design decisions</b> and <b>how it runs</b>. Walk top-down, about 2–3 minutes:</p>
+    <ol>
+      <li><b>Type and stack:</b> "It's a hybrid framework: Page Object Model plus data-driven, built with Java 17, Selenium 4, TestNG and Maven. The new suite is Playwright with TypeScript."</li>
+      <li><b>Layers:</b>
+        <ul>
+          <li><b>Test layer</b>: TestNG test classes or Playwright specs, only business steps and assertions.</li>
+          <li><b>Page layer</b>: one class per page; private locators, public action methods; a <code>BasePage</code> with common waits and actions.</li>
+          <li><b>Core / driver layer</b>: <code>DriverFactory</code> with <code>ThreadLocal&lt;WebDriver&gt;</code> for parallel runs; browser chosen from config.</li>
+          <li><b>Utilities</b>: config reader (properties per environment), Excel/JSON test data reader, wait helpers, screenshot, API client.</li>
+          <li><b>Reporting and listeners</b>: <code>ITestListener</code> for screenshots on failure, a retry analyzer for known-flaky infrastructure, Extent/Allure/ReportPortal reports.</li>
+        </ul>
+      </li>
+      <li><b>Data:</b> test data in JSON/Excel, fed through <code>@DataProvider</code>; environment URLs and credentials from config and CI secrets, never hard-coded.</li>
+      <li><b>Execution:</b> <code>testng.xml</code> suites (smoke, regression) with parallel methods; in CI, Jenkins or GitHub Actions runs smoke on every PR and full regression nightly in Docker / Selenoid; reports are published and failures go to Slack/Teams.</li>
+      <li><b>Quality of the framework itself:</b> code reviews, SonarQube on the test repo, linting.</li>
+    </ol>
+```none
+tests/ (TestNG or Playwright specs)  →  business flow + assertions
+   │
+pages/ (POM)  →  locators + actions, extends BasePage
+   │
+core/  →  DriverFactory (ThreadLocal), BaseTest (setup/teardown), config
+   │
+utils/ →  ConfigReader, ExcelReader/JSON, WaitUtils, ApiClient, ScreenshotUtil
+   │
+listeners/ + reports/ →  ITestListener, RetryAnalyzer, Extent/Allure/ReportPortal
+   │
+CI: Jenkinsfile / GitHub Actions → Docker/Selenoid grid → reports + notifications
+```
+    <p>Follow-ups to expect: <i>Why POM? Where do you use OOP in it? How do you run in parallel? How do you handle test data? How do you handle flaky tests? How do you run it in CI?</i> All are answered in later sections.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Where have you used OOP concepts in your framework?</span><span class="t hot">Follow-up to the above</span></summary><div class="a">
+    <ul>
+      <li><b>Encapsulation:</b> page classes keep locators <code>private</code> and expose public methods like <code>login(user, pass)</code>. Tests never touch locators.</li>
+      <li><b>Inheritance:</b> every page extends <code>BasePage</code> (common waits, click, type); every test extends <code>BaseTest</code> (driver setup and teardown).</li>
+      <li><b>Polymorphism:</b> <code>WebDriver driver = new ChromeDriver();</code> is runtime polymorphism (upcasting). Overloaded helpers such as <code>click(By)</code> and <code>click(WebElement)</code> are compile-time polymorphism. Overriding happens when a page overrides <code>isLoaded()</code> from <code>BasePage</code>.</li>
+      <li><b>Abstraction:</b> <code>WebDriver</code> is an interface, so tests don't care which browser runs. An abstract <code>BasePage</code> forces each page to implement <code>isLoaded()</code>.</li>
+    </ul>
+    <p class="say">Encapsulation is my page objects with private locators. Inheritance is BasePage and BaseTest. Polymorphism is WebDriver driver = new ChromeDriver() plus overloaded click helpers. Abstraction is coding against the WebDriver interface and an abstract BasePage.</p>
+  </div></details>
+
+  <div class="callout tip">
+    <b class="h">Logistics checklist for Saturday</b>
+    <ul>
+      <li>In person: several printed resumes, government photo ID, and (often asked at drives) recent payslips, offer and relieving letters and education certificates. Check the invite mail for the exact list.</li>
+      <li>Virtual: laptop charged, Teams/Zoom tested, a working JDK and Node installed in case they ask you to share your screen and code, and Notepad ready for "no IDE" coding.</li>
+      <li>Have your own framework's folder structure clear in your head; you may be asked to draw it.</li>
+      <li>Know your numbers: team size, number of tests, run time, pass rate, release cadence.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== 03 STUDY PLAN ===================== -->
+<section class="sec" id="plan" data-short="3-day plan">
+  <div class="eyebrow">Section 03 · Wed 2 → Sat 5 December</div>
+  <h2>3-day study plan</h2>
+  <p class="lead">There's time for everything if you stick to the order. Tick items off as you go; your ticks are saved in this browser.</p>
+
+  <div class="card plan-day">
+    <h4>Wednesday 2 Dec · evening <small>≈ 3 hours</small></h4>
+    <label class="check"><input type="checkbox" data-k="w1"><span>Read <a href="#home">Start here</a> and <a href="#day">Interview day</a>; write your own 90-second introduction and say it aloud 5 times.</span></label>
+    <label class="check"><input type="checkbox" data-k="w2"><span>Write your framework explanation on one page (layers, tools, CI, numbers).</span></label>
+    <label class="check"><input type="checkbox" data-k="w3"><span>Java programs: all <b>String</b> problems in <a href="#java-coding">Section 04</a>, by hand, then compare with the solution.</span></label>
+  </div>
+
+  <div class="card plan-day">
+    <h4>Thursday 3 Dec <small>≈ 6–8 hours</small></h4>
+    <label class="check"><input type="checkbox" data-k="t1"><span>Java programs: <b>Arrays</b>, <b>Numbers</b>, <b>Patterns</b>, <b>Collections &amp; streams</b>. Re-do any you got wrong yesterday.</span></label>
+    <label class="check"><input type="checkbox" data-k="t2"><span><a href="#java-theory">Core Java &amp; OOP</a>: all cards. Focus on collections, HashMap internals, exceptions, String.</span></label>
+    <label class="check"><input type="checkbox" data-k="t3"><span><a href="#selenium">Selenium · TestNG · XPath</a>: all cards. Practise 10 XPaths using axes on any real website.</span></label>
+    <label class="check"><input type="checkbox" data-k="t4"><span><a href="#scripts">Write-the-script tasks</a>: the Selenium ones (login POM, waits, windows, frames, web table, Excel, listener).</span></label>
+    <label class="check"><input type="checkbox" data-k="t5"><span>Quiz: Java, Output, Selenium and TestNG topics.</span></label>
+  </div>
+
+  <div class="card plan-day">
+    <h4>Friday 4 Dec <small>≈ 6–8 hours</small></h4>
+    <label class="check"><input type="checkbox" data-k="f1"><span><a href="#playwright">Playwright</a>: all cards. Then the Playwright script tasks in Section 06. Run one test with <code>--ui</code> and open a trace.</span></label>
+    <label class="check"><input type="checkbox" data-k="f2"><span><a href="#ts-coding">TypeScript / JS</a> programs and concepts (async/await, event loop, types).</span></label>
+    <label class="check"><input type="checkbox" data-k="f3"><span><a href="#api">API · GraphQL · Spring</a>: write one REST Assured test and one GraphQL request from memory.</span></label>
+    <label class="check"><input type="checkbox" data-k="f4"><span><a href="#framework">Framework · BDD · CI/CD</a>: be able to write a Jenkinsfile and a GitHub Actions workflow outline.</span></label>
+    <label class="check"><input type="checkbox" data-k="f5"><span><a href="#scenarios">Scenario questions</a> and <a href="#hr">HR</a>: prepare 3 STAR stories with numbers.</span></label>
+    <label class="check"><input type="checkbox" data-k="f6"><span>Full mixed quiz until 80%+. Sleep by 11 PM.</span></label>
+  </div>
+
+  <div class="card plan-day">
+    <h4>Saturday 5 Dec · morning <small>≈ 45 minutes</small></h4>
+    <label class="check"><input type="checkbox" data-k="s1"><span>Read the <a href="#cheat">cheat sheet</a> once.</span></label>
+    <label class="check"><input type="checkbox" data-k="s2"><span>Warm up: write 3 programs by hand (duplicate chars without collections, second largest, reverse words).</span></label>
+    <label class="check"><input type="checkbox" data-k="s3"><span>Retry only the quiz questions you got wrong.</span></label>
+    <label class="check"><input type="checkbox" data-k="s4"><span>Documents, ID, charger, directions. Reach 30 minutes early. Stop studying.</span></label>
+  </div>
+</section>

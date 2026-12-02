@@ -1,0 +1,435 @@
+
+<!-- ===================== 09 CORE JAVA & OOP ===================== -->
+<section class="sec" id="java-theory" data-short="Core Java & OOP">
+  <div class="eyebrow">Section 09 · Technical round</div>
+  <h2>Core Java and OOP theory</h2>
+  <p class="lead">Job 1 explicitly lists "OOP concepts, collections, exception handling, and Java programming standards". Capgemini panels usually mix these with output-prediction questions. Answer each one with a framework example where you can; that's what separates an SDET from a fresher.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">OOP</h3>
+
+  <details class="qa"><summary><span class="q">The four pillars of OOP, with one-line definitions</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <ul>
+      <li><b>Encapsulation</b>: bundle data with the methods that use it and hide the data (<code>private</code> fields, public methods). <i>Framework:</i> page objects with private locators.</li>
+      <li><b>Inheritance</b>: a class reuses another class's members with <code>extends</code> (an IS-A relationship). <i>Framework:</i> <code>LoginPage extends BasePage</code>, <code>LoginTest extends BaseTest</code>.</li>
+      <li><b>Polymorphism</b>: one interface, many forms. <i>Compile-time</i> = method overloading; <i>runtime</i> = method overriding, resolved by the object's actual type. <i>Framework:</i> <code>WebDriver driver = new ChromeDriver();</code></li>
+      <li><b>Abstraction</b>: expose <i>what</i> something does and hide <i>how</i>, through interfaces and abstract classes. <i>Framework:</i> tests code against the <code>WebDriver</code> interface, not a specific browser class.</li>
+    </ul>
+    <p>The full "where in your framework" answer is in <a href="#day">Section 02</a>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Abstract class vs interface (with Java 8+ changes)</span><span class="t hot">Very common</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th></th><th>Abstract class</th><th>Interface</th></tr></thead>
+      <tbody>
+        <tr><td>Methods</td><td>abstract and concrete</td><td>abstract by default; <code>default</code> and <code>static</code> (Java 8), <code>private</code> (Java 9)</td></tr>
+        <tr><td>Fields</td><td>any (instance state allowed)</td><td>only <code>public static final</code> constants</td></tr>
+        <tr><td>Constructor</td><td>yes</td><td>no</td></tr>
+        <tr><td>Inheritance</td><td>a class can extend <b>one</b></td><td>a class can implement <b>many</b></td></tr>
+        <tr><td>Access modifiers</td><td>any</td><td>methods are public (except private helpers)</td></tr>
+        <tr><td>Use for</td><td>shared base code and state (<code>BasePage</code>)</td><td>a capability or contract (<code>WebDriver</code>, <code>TakesScreenshot</code>, <code>JavascriptExecutor</code>)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Selenium example: <code>ChromeDriver</code> extends <code>RemoteWebDriver</code>, which implements <code>WebDriver</code>, <code>TakesScreenshot</code>, <code>JavascriptExecutor</code> and more. That's why <code>(TakesScreenshot) driver</code> works.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Method overloading vs overriding: the rules</span><span class="t hot">Very common</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th></th><th>Overloading</th><th>Overriding</th></tr></thead>
+      <tbody>
+        <tr><td>Where</td><td>same class (or subclass)</td><td>subclass</td></tr>
+        <tr><td>Signature</td><td>same name, <b>different parameters</b> (count, type or order)</td><td>same name and parameters</td></tr>
+        <tr><td>Return type</td><td>can differ, but return type alone isn't enough</td><td>same or a subtype (covariant)</td></tr>
+        <tr><td>Resolved at</td><td>compile time</td><td>runtime (dynamic dispatch)</td></tr>
+        <tr><td>Access</td><td>any</td><td>can't be more restrictive</td></tr>
+        <tr><td>Exceptions</td><td>any</td><td>can't throw broader <b>checked</b> exceptions</td></tr>
+        <tr><td>static / private / final</td><td>can be overloaded</td><td>can't be overridden (static methods are <b>hidden</b>)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Selenium examples: overloading is <code>switchTo().frame(int)</code>, <code>frame(String)</code>, <code>frame(WebElement)</code>, and the many <code>Assert.assertEquals</code> versions. Overriding is <code>onTestFailure()</code> in your listener, or <code>retry()</code> in <code>IRetryAnalyzer</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The <code>static</code> keyword, and why a static WebDriver is a problem</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>static variable</b>: one copy shared by all objects of the class.</li>
+      <li><b>static method</b>: called on the class (<code>ConfigReader.get()</code>); can't use <code>this</code> or touch instance members directly; can't be overridden (only hidden).</li>
+      <li><b>static block</b>: runs once when the class is loaded, for example to load a properties file.</li>
+      <li><b>static nested class</b>: doesn't need an outer instance.</li>
+    </ul>
+    <p>A <code>static WebDriver driver</code> is shared by every thread, so parallel tests drive each other's browser. Use <code>ThreadLocal&lt;WebDriver&gt;</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>final</code> vs <code>finally</code> vs <code>finalize</code></span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><code>final</code>: a variable can't be reassigned; a method can't be overridden; a class can't be extended (<code>String</code> is final).</li>
+      <li><code>finally</code>: a block after <code>try</code>/<code>catch</code> that always runs, whether or not an exception was thrown. It's used for cleanup (quit the driver, close files). It doesn't run only if the JVM exits (<code>System.exit()</code>) or crashes.</li>
+      <li><code>finalize()</code>: an old garbage-collector hook on <code>Object</code>, deprecated since Java 9 and marked for removal. Don't use it; use try-with-resources.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>this</code> vs <code>super</code>; constructor chaining; can a constructor be private?</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><code>this</code> refers to the current object; <code>this(...)</code> calls another constructor of the same class.</li>
+      <li><code>super</code> refers to the parent; <code>super(...)</code> calls the parent constructor and must be the first statement. If you don't write it, Java inserts <code>super()</code>.</li>
+      <li>Constructors are not inherited and can't be <code>static</code>, <code>final</code> or <code>abstract</code>.</li>
+      <li>A <b>private constructor</b> stops others from creating instances. It's used in Singletons and utility classes (<code>DriverFactory</code>, <code>ConfigReader</code>).</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Access modifiers</span><span class="t easy">Easy</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Modifier</th><th>Class</th><th>Package</th><th>Subclass (other package)</th><th>Everywhere</th></tr></thead>
+      <tbody>
+        <tr><td><code>private</code></td><td class="c yes">✓</td><td class="c no">–</td><td class="c no">–</td><td class="c no">–</td></tr>
+        <tr><td>default (no keyword)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">–</td><td class="c no">–</td></tr>
+        <tr><td><code>protected</code></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">–</td></tr>
+        <tr><td><code>public</code></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+      </tbody>
+    </table></div>
+    <p>Framework usage: locators <code>private</code>, <code>BaseTest.getDriver()</code> <code>protected</code>, page actions <code>public</code>.</p>
+  </div></details>
+
+  <h3 class="sub">Strings &amp; equality</h3>
+
+  <details class="qa"><summary><span class="q">Why is String immutable? String vs StringBuilder vs StringBuffer; the String pool</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <ul>
+      <li><b>Immutable</b>: any "change" creates a new String. Reasons: the <b>String pool</b> can share literals safely; <b>security</b> (URLs, file paths, class names can't be changed after checks); <b>thread safety</b>; the <b>hashCode is cached</b>, which makes Strings fast HashMap keys.</li>
+      <li><b>String pool</b>: literals (<code>"Java"</code>) are stored once in the pool (part of the heap since Java 7) and reused. <code>new String("Java")</code> always creates a new object; <code>intern()</code> returns the pooled copy.</li>
+      <li><b>StringBuilder</b>: mutable, not synchronized, fastest. Use it for building strings in loops.</li>
+      <li><b>StringBuffer</b>: mutable, synchronized (thread-safe), slower. Rarely needed today.</li>
+    </ul>
+```java
+String s1 = "Java";
+String s2 = "Java";
+String s3 = new String("Java");
+System.out.println(s1 == s2);           // true  - same pooled object
+System.out.println(s1 == s3);           // false - different objects
+System.out.println(s1.equals(s3));      // true  - same content
+System.out.println(s1 == s3.intern());  // true
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>==</code> vs <code>equals()</code>, and the equals/hashCode contract</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><code>==</code> compares <b>references</b> for objects (and values for primitives).</li>
+      <li><code>equals()</code> compares <b>content</b>, if the class overrides it (String, Integer and List do). <code>Object.equals</code> defaults to <code>==</code>.</li>
+      <li><b>Contract:</b> if <code>a.equals(b)</code> then <code>a.hashCode() == b.hashCode()</code>. Override both or neither. If you override only <code>equals</code>, two "equal" keys land in different HashMap buckets and <code>get()</code> returns <code>null</code>.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Collections</h3>
+
+  <details class="qa"><summary><span class="q">Collection framework hierarchy, and which collection you'd use when</span><span class="t hot">Very common</span></summary><div class="a">
+```none
+Iterable
+ └─ Collection
+     ├─ List   (ordered, duplicates OK)   → ArrayList, LinkedList, (Vector, Stack: legacy)
+     ├─ Set    (no duplicates)            → HashSet, LinkedHashSet, TreeSet
+     └─ Queue / Deque                     → ArrayDeque, PriorityQueue, LinkedList
+Map (key → value, separate hierarchy)     → HashMap, LinkedHashMap, TreeMap, Hashtable, ConcurrentHashMap
+```
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Need</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td>List of items, fast access by index</td><td><code>ArrayList</code></td></tr>
+        <tr><td>Unique values, order doesn't matter</td><td><code>HashSet</code></td></tr>
+        <tr><td>Unique values, keep insertion order</td><td><code>LinkedHashSet</code></td></tr>
+        <tr><td>Sorted unique values</td><td><code>TreeSet</code></td></tr>
+        <tr><td>Key-value lookup</td><td><code>HashMap</code></td></tr>
+        <tr><td>Key-value, keep insertion order (frequency counts you print)</td><td><code>LinkedHashMap</code></td></tr>
+        <tr><td>Sorted by key</td><td><code>TreeMap</code></td></tr>
+        <tr><td>Shared between threads</td><td><code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code></td></tr>
+        <tr><td>Stack or queue</td><td><code>ArrayDeque</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>In a framework: <code>List&lt;WebElement&gt;</code> from <code>findElements</code>; <code>Set&lt;String&gt;</code> from <code>getWindowHandles()</code>; <code>Map</code> for test data rows and headers; <code>Properties</code> (a Hashtable) for config.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How does HashMap work internally?</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <ol>
+      <li>Internally it's an array of <b>buckets</b> (<code>Node&lt;K,V&gt;[] table</code>). The default capacity is 16 and the <b>load factor</b> 0.75.</li>
+      <li><code>put(k, v)</code>: compute <code>k.hashCode()</code>, spread the bits, and pick the bucket index <code>(n - 1) &amp; hash</code>.</li>
+      <li>If the bucket is empty, store the node. If not (a <b>collision</b>), walk the bucket: if a node's key <code>equals(k)</code>, replace its value; otherwise append a new node.</li>
+      <li>Java 8+: when one bucket holds more than <b>8</b> nodes (and the table has at least 64 buckets), its linked list becomes a <b>red-black tree</b>, so the worst case is O(log n) instead of O(n).</li>
+      <li>When <code>size &gt; capacity × load factor</code> (12 for 16), the table <b>doubles</b> and entries are redistributed (rehashing).</li>
+      <li><code>get(k)</code>: same hash → same bucket → find the node whose key <code>equals(k)</code>.</li>
+    </ol>
+    <p>One <code>null</code> key is allowed (stored in bucket 0); <code>null</code> values are allowed. Not thread-safe; iteration order isn't guaranteed. Average O(1) for get and put.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">HashMap vs Hashtable vs ConcurrentHashMap vs LinkedHashMap vs TreeMap</span><span class="t hot">Common</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th></th><th>Order</th><th>Null key/value</th><th>Thread-safe</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>HashMap</code></td><td>none</td><td>1 null key, null values</td><td>no</td><td>default choice</td></tr>
+        <tr><td><code>LinkedHashMap</code></td><td>insertion (or access) order</td><td>yes</td><td>no</td><td>access order enables LRU caches</td></tr>
+        <tr><td><code>TreeMap</code></td><td>sorted by key</td><td>no null key</td><td>no</td><td>O(log n); red-black tree</td></tr>
+        <tr><td><code>Hashtable</code></td><td>none</td><td>no nulls</td><td>yes (locks the whole map)</td><td>legacy</td></tr>
+        <tr><td><code>ConcurrentHashMap</code></td><td>none</td><td>no nulls</td><td>yes (fine-grained per bucket)</td><td>use for shared state in parallel tests</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">ArrayList vs LinkedList; Array vs ArrayList; how HashSet works</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>ArrayList</b>: a resizable array (grows by about 1.5×). <code>get(i)</code> is O(1); inserting or removing in the middle is O(n) because elements shift.</li>
+      <li><b>LinkedList</b>: a doubly linked list. <code>get(i)</code> is O(n); adding or removing at the ends is O(1). It also implements <code>Deque</code>. In practice ArrayList wins almost always.</li>
+      <li><b>Array vs ArrayList</b>: fixed vs dynamic size; arrays hold primitives, ArrayList holds objects (autoboxing); <code>length</code> vs <code>size()</code>; ArrayList has generics and utility methods.</li>
+      <li><b>HashSet</b> is backed by a <code>HashMap</code>: each element is stored as a key with a dummy value. That's why <code>add()</code> returns <code>false</code> for a duplicate, and why elements need correct <code>equals</code>/<code>hashCode</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Fail-fast vs fail-safe iterators; ConcurrentModificationException</span><span class="t med">Medium</span></summary><div class="a">
+```java
+List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4));
+
+// for (Integer n : list) { if (n == 1) list.remove(n); }   // ConcurrentModificationException
+
+list.removeIf(n -> n % 2 == 0);                              // safest: [1, 3]
+
+Iterator<Integer> it = list.iterator();                      // or the iterator's own remove()
+while (it.hasNext()) {
+    if (it.next() == 3) it.remove();
+}
+System.out.println(list);                                    // [1]
+```
+    <ul>
+      <li><b>Fail-fast</b> iterators (<code>ArrayList</code>, <code>HashMap</code>) throw <code>ConcurrentModificationException</code> if the collection is structurally modified during iteration, except through the iterator itself.</li>
+      <li><b>Fail-safe</b> (weakly consistent) iterators (<code>CopyOnWriteArrayList</code>, <code>ConcurrentHashMap</code>) work on a snapshot or tolerate changes and never throw.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Comparable vs Comparator</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Comparable</b> (<code>compareTo</code>): the class defines its own <b>natural order</b>. One order only. <code>String</code> and <code>Integer</code> implement it.</li>
+      <li><b>Comparator</b> (<code>compare</code>): an <b>external</b> rule. You can have many (by salary, by name), usually written as lambdas.</li>
+    </ul>
+```java
+record Employee(String name, String dept, double salary) {}
+
+List<Employee> emps = new ArrayList<>(List.of(
+        new Employee("Asha", "QA", 90000), new Employee("Ravi", "Dev", 120000),
+        new Employee("Arun", "QA", 90000)));
+
+emps.sort(Comparator.comparingDouble(Employee::salary).reversed()
+        .thenComparing(Employee::name));         // salary high→low, then name A→Z
+// [Ravi 120000, Arun 90000, Asha 90000]
+```
+  </div></details>
+
+  <h3 class="sub">Exceptions</h3>
+
+  <details class="qa"><summary><span class="q">Exception hierarchy; checked vs unchecked; throw vs throws</span><span class="t hot">Asked every time</span></summary><div class="a">
+```none
+Throwable
+ ├─ Error              (JVM problems: OutOfMemoryError, StackOverflowError) → don't catch
+ └─ Exception
+     ├─ checked        IOException, FileNotFoundException, SQLException, InterruptedException
+     └─ RuntimeException (unchecked)
+           NullPointerException, ArrayIndexOutOfBoundsException, ArithmeticException,
+           ClassCastException, IllegalArgumentException, NumberFormatException,
+           WebDriverException → NoSuchElementException, TimeoutException, StaleElement...
+```
+    <ul>
+      <li><b>Checked</b>: checked at compile time. You must catch them or declare them with <code>throws</code>. Used for recoverable, expected problems (a missing file).</li>
+      <li><b>Unchecked</b> (<code>RuntimeException</code> and below): not checked by the compiler; usually programming errors. All <b>Selenium exceptions are unchecked</b> (they extend <code>WebDriverException</code>), which is why you never have to declare them.</li>
+      <li><code>throw</code> throws one exception object: <code>throw new IllegalStateException("...")</code>. <code>throws</code> in a method signature declares what it may throw.</li>
+      <li>Multi-catch: <code>catch (IOException | SQLException e)</code>. Order catch blocks from specific to general.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">try-with-resources, and writing a custom exception</span><span class="t med">Medium</span></summary><div class="a">
+```java
+// try-with-resources: anything AutoCloseable is closed automatically, even on exceptions
+try (FileInputStream in = new FileInputStream("config.properties")) {
+    props.load(in);
+} catch (IOException e) {
+    throw new FrameworkException("Could not load config.properties", e);   // keep the cause
+}
+
+// Custom unchecked exception for framework errors
+public class FrameworkException extends RuntimeException {
+    public FrameworkException(String message) { super(message); }
+    public FrameworkException(String message, Throwable cause) { super(message, cause); }
+}
+```
+    <p>Good practice to mention: never swallow exceptions with an empty <code>catch</code>; wrap them with context and keep the original cause; don't catch <code>Exception</code> broadly inside page objects, because it hides real failures from the test.</p>
+  </div></details>
+
+  <h3 class="sub">Java 8+ and modern Java</h3>
+
+  <details class="qa"><summary><span class="q">What came in Java 8? Lambdas, functional interfaces, streams, Optional</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Lambda expressions</b>: <code>(a, b) -&gt; a + b</code>, a short way to pass behaviour.</li>
+      <li><b>Functional interfaces</b> (one abstract method): <code>Predicate&lt;T&gt;</code> (test → boolean), <code>Function&lt;T,R&gt;</code> (apply), <code>Consumer&lt;T&gt;</code> (accept), <code>Supplier&lt;T&gt;</code> (get), <code>Runnable</code>, <code>Comparator</code>. <code>@FunctionalInterface</code> enforces it.</li>
+      <li><b>Method references</b>: <code>String::toUpperCase</code>, <code>System.out::println</code>.</li>
+      <li><b>Stream API</b>: declarative processing (<code>filter/map/sorted/collect</code>); lazy; consumed once. See the <a href="#java-coding">streams practice card</a>.</li>
+      <li><b>Optional</b>: a container that may be empty, so you don't return <code>null</code>: <code>findFirst().orElse("none")</code>, <code>ifPresent(...)</code>.</li>
+      <li><b>Default and static methods</b> in interfaces; the new <b>java.time</b> API (<code>LocalDate</code>, <code>Duration</code>, used by Selenium 4 waits); <code>CompletableFuture</code>.</li>
+    </ul>
+```java
+// Selenium + streams: texts of all visible product names, sorted
+List<String> names = driver.findElements(By.cssSelector(".product .name")).stream()
+        .filter(WebElement::isDisplayed)
+        .map(WebElement::getText)
+        .sorted()
+        .collect(Collectors.toList());
+
+// Verify a list in the UI is sorted
+List<String> sortedCopy = new ArrayList<>(names);
+Collections.sort(sortedCopy);
+Assert.assertEquals(names, sortedCopy, "Products should be sorted A-Z");
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Features from Java 11 to 21 worth mentioning (for a 7+ yr profile)</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li><code>var</code> local type inference (10); the standard <code>HttpClient</code> and String helpers <code>isBlank()</code>, <code>strip()</code>, <code>lines()</code>, <code>repeat()</code> (11).</li>
+      <li><b>Switch expressions</b> (14): <code>String d = switch (browser) { case "ff" -&gt; "firefox"; default -&gt; "chrome"; };</code></li>
+      <li><b>Text blocks</b> (15): great for JSON payloads in API tests.</li>
+      <li><b>Records</b> (16): immutable data carriers, ideal for test data and API DTOs.</li>
+      <li><b>Pattern matching for instanceof</b> (16): <code>if (obj instanceof String s) { … }</code>.</li>
+      <li><b>Sealed classes</b> (17); <b>virtual threads</b>, sequenced collections and record patterns (21).</li>
+    </ul>
+```java
+record LoginData(String user, String password, String expectedError) {}
+
+String body = """
+        {
+          "name": "Asha",
+          "job": "SDET"
+        }
+        """;
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Generics and wildcards (<code>? extends</code> / <code>? super</code>)</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Generics give compile-time type safety and remove casts: <code>List&lt;String&gt;</code>, <code>Map&lt;String, Object&gt;</code>, <code>&lt;T&gt; T getPage(Class&lt;T&gt; type)</code>.</li>
+      <li><code>? extends Number</code>: you can <b>read</b> Numbers (a producer). <code>? super Integer</code>: you can <b>add</b> Integers (a consumer). Mnemonic: <b>PECS</b>, Producer Extends, Consumer Super.</li>
+      <li>Type erasure: generic types are removed at runtime, so <code>new T()</code> and <code>List&lt;String&gt;.class</code> are impossible.</li>
+    </ul>
+```java
+// Generic page factory used in some frameworks
+public <T extends BasePage> T on(Class<T> pageClass) throws ReflectiveOperationException {
+    return pageClass.getDeclaredConstructor(WebDriver.class).newInstance(driver);
+}
+// LoginPage login = on(LoginPage.class);
+```
+  </div></details>
+
+  <h3 class="sub">Design patterns, memory, threads</h3>
+
+  <details class="qa"><summary><span class="q">Which design patterns have you used in your framework?</span><span class="t hot">Senior must-know</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li><b>Page Object Model</b>, plus a <b>fluent</b> interface: actions return the next page, as in <code>loginPage.login(u, p).openCart()</code>.</li>
+      <li><b>Factory</b>: <code>DriverFactory</code> creates Chrome, Firefox or a Remote driver from config.</li>
+      <li><b>Singleton</b>: one <code>ConfigManager</code> or <code>ReportManager</code> instance (made thread-safe).</li>
+      <li><b>Builder</b>: REST Assured's <code>RequestSpecBuilder</code>; test-data builders (<code>new UserBuilder().withRole("admin").build()</code>).</li>
+      <li><b>Strategy</b>: interchangeable implementations, for example a login strategy for UI vs API vs SSO, or a data source for Excel vs JSON.</li>
+      <li><b>Facade</b>: a "steps" or "flows" layer that combines several pages into one business action (<code>checkoutFlow.buy("Laptop")</code>).</li>
+      <li><b>Decorator / Observer</b>: <code>EventFiringDecorator</code> with a <code>WebDriverListener</code> for logging every action; TestNG listeners.</li>
+    </ul>
+```java
+// Thread-safe lazy Singleton (double-checked locking)
+public final class ConfigManager {
+    private static volatile ConfigManager instance;
+    private final Properties props = new Properties();
+
+    private ConfigManager() { /* load properties once */ }
+
+    public static ConfigManager getInstance() {
+        if (instance == null) {
+            synchronized (ConfigManager.class) {
+                if (instance == null) instance = new ConfigManager();
+            }
+        }
+        return instance;
+    }
+
+    public String get(String key) { return props.getProperty(key); }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">JDK vs JRE vs JVM; stack vs heap; garbage collection</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><b>JVM</b> runs bytecode (<code>.class</code>), with a JIT compiler and garbage collector. It's platform-specific; that's how Java is "write once, run anywhere".</li>
+      <li><b>JRE</b> = JVM + core libraries, enough to run Java. <b>JDK</b> = JRE + compiler (<code>javac</code>) + tools, needed to develop.</li>
+      <li><b>Stack</b>: one per thread; holds method frames, local primitives and references. Freed automatically when a method returns.</li>
+      <li><b>Heap</b>: shared by all threads; holds objects (and the String pool). Cleaned by the <b>garbage collector</b>, which removes objects with no live references.</li>
+      <li>Java is <b>always pass-by-value</b>. For objects, the value passed is a copy of the reference, so a method can change the object's fields but can't make the caller's variable point somewhere else.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Multithreading basics an SDET needs: Runnable, ExecutorService, synchronized, volatile, ThreadLocal</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Create threads by implementing <code>Runnable</code> or <code>Callable</code> (better than extending <code>Thread</code>) and submitting to an <code>ExecutorService</code> thread pool.</li>
+      <li><code>synchronized</code>: one thread at a time in a method or block (mutual exclusion).</li>
+      <li><code>volatile</code>: makes writes to a variable visible to all threads at once (visibility, not atomicity). Use <code>AtomicInteger</code> for counters.</li>
+      <li><code>ThreadLocal</code>: each thread gets its own copy of a variable. This is the basis of parallel-safe WebDriver management.</li>
+      <li>Deadlock: two threads each waiting for a lock the other holds. Avoid it with a consistent lock order.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Predict the output</h3>
+
+  <details class="qa"><summary><span class="q">10 output questions Capgemini written tests like</span><span class="t hot">Written round</span></summary><div class="a">
+```java
+// 1. Integer cache
+Integer a = 127, b = 127, c = 128, d = 128;
+System.out.println(a == b);              // true  (cached -128..127)
+System.out.println(c == d);              // false (two different objects)
+
+// 2. String concatenation order
+System.out.println(1 + 2 + "3" + 4 + 5); // 3345
+
+// 3. Integer division and char arithmetic
+System.out.println(10 / 3 + " " + 10 % 3); // 3 1
+System.out.println(10 / 3.0);              // 3.3333333333333335
+System.out.println('a' + 1);               // 98
+System.out.println((char) ('a' + 1));      // b
+
+// 4. Immutability
+String s = "abc";
+s.toUpperCase();
+System.out.println(s);                     // abc  (result was discarded)
+
+// 5. Post/pre increment
+int i = 5;
+i = i++ + ++i;                             // 5 + 7
+System.out.println(i);                     // 12
+
+// 6. finally with return
+static int test() {
+    try { return 1; }
+    finally { System.out.println("finally"); }
+}
+// prints "finally", then returns 1
+
+// 7. Static methods are hidden, not overridden
+class Parent { static void show() { System.out.println("Parent"); } }
+class Child extends Parent { static void show() { System.out.println("Child"); } }
+Parent p = new Child();
+p.show();                                  // Parent
+
+// 8. Overload resolution with null
+static void print(Object o) { System.out.println("Object"); }
+static void print(String s) { System.out.println("String"); }
+print(null);                               // String (most specific type wins)
+
+// 9. Modifying a list while iterating
+List<Integer> list = new ArrayList<>(List.of(1, 2, 3));
+for (Integer n : list) { if (n == 1) list.remove(n); }
+// ConcurrentModificationException
+
+// 10. Array default values
+int[] nums = new int[3];
+String[] names = new String[2];
+System.out.println(nums[0] + " " + names[0]); // 0 null
+```
+  </div></details>
+</section>

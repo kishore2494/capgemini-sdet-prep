@@ -1,0 +1,395 @@
+
+<!-- ===================== 05 TYPESCRIPT / JS ===================== -->
+<section class="sec" id="ts-coding" data-short="TypeScript / JS">
+  <div class="eyebrow">Section 05 · Coding round</div>
+  <h2>TypeScript / JavaScript coding and concepts</h2>
+  <p class="lead">Job 1 needs Playwright with TypeScript/JavaScript, and Job 2 accepts TypeScript instead of Java. If the panel lets you code in TS, these are the usual programs. Async/await and the event loop come up in almost every Playwright interview, because getting them wrong is the number-one cause of flaky Playwright tests.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">Programs in TypeScript</h3>
+
+  <details class="qa"><summary><span class="q">Reverse a string and check palindrome (TS)</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+// Reverse: built-in chain, and a manual loop
+const reverse1 = (s: string): string => s.split('').reverse().join('');
+
+function reverse2(s: string): string {
+  let out = '';
+  for (let i = s.length - 1; i >= 0; i--) out += s[i];
+  return out;
+}
+
+function isPalindrome(s: string): boolean {
+  const clean = s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  let left = 0, right = clean.length - 1;
+  while (left < right) {
+    if (clean[left] !== clean[right]) return false;
+    left++;
+    right--;
+  }
+  return true;
+}
+
+console.log(reverse1('Playwright'));          // thgirwyalP
+console.log(reverse2('TypeScript'));          // tpircSepyT
+console.log(isPalindrome('Race car'));        // true
+```
+    <p>Bonus point: <code>split('')</code> breaks emoji (surrogate pairs). <code>[...s].reverse().join('')</code> handles them.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Character frequency, first unique character, duplicate characters (TS)</span><span class="t hot">Common</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+function charFrequency(s: string): Map<string, number> {
+  const freq = new Map<string, number>();      // Map keeps insertion order
+  for (const ch of s) {
+    freq.set(ch, (freq.get(ch) ?? 0) + 1);
+  }
+  return freq;
+}
+
+const freq = charFrequency('automation');
+console.log(freq);
+// Map(7) { 'a' => 2, 'u' => 1, 't' => 2, 'o' => 2, 'm' => 1, 'i' => 1, 'n' => 1 }
+
+const firstUnique = [...freq].find(([, count]) => count === 1)?.[0];
+console.log(firstUnique);                      // u
+
+const duplicates = [...freq].filter(([, count]) => count > 1).map(([ch]) => ch);
+console.log(duplicates);                       // [ 'a', 't', 'o' ]
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Remove duplicates from an array and find duplicates (TS)</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+const nums = [4, 2, 4, 1, 2, 9];
+
+const unique1 = [...new Set(nums)];                               // [4, 2, 1, 9]
+const unique2 = nums.filter((n, i) => nums.indexOf(n) === i);     // [4, 2, 1, 9]
+const dups = [...new Set(nums.filter((n, i) => nums.indexOf(n) !== i))]; // [4, 2]
+
+console.log(unique1, unique2, dups);
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Second largest number, and the default <code>sort()</code> trap (TS)</span><span class="t hot">Trap question</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+function secondLargest(arr: number[]): number | undefined {
+  let first = -Infinity, second = -Infinity;
+  for (const n of arr) {
+    if (n > first) { second = first; first = n; }
+    else if (n > second && n !== first) second = n;
+  }
+  return second === -Infinity ? undefined : second;
+}
+console.log(secondLargest([12, 35, 1, 10, 34, 35]));    // 34
+
+// The trap: default sort compares as STRINGS
+console.log([10, 9, 1, 100].sort());                    // [1, 10, 100, 9]
+console.log([10, 9, 1, 100].sort((a, b) => a - b));     // [1, 9, 10, 100]
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Anagram check and vowel count (TS one-liners)</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+const normalise = (s: string) => s.toLowerCase().replace(/\s/g, '').split('').sort().join('');
+const isAnagram = (a: string, b: string) => normalise(a) === normalise(b);
+
+const countVowels = (s: string) => (s.match(/[aeiou]/gi) ?? []).length;
+
+console.log(isAnagram('Listen', 'Silent'));         // true
+console.log(countVowels('Capgemini Hyderabad'));    // 7
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Flatten a nested array, and group objects by a key (TS)</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+// Flatten
+const nested = [1, [2, [3, [4]], 5]];
+console.log(nested.flat(Infinity));                  // [1, 2, 3, 4, 5]
+
+function flatten(arr: unknown[]): unknown[] {        // without .flat()
+  const out: unknown[] = [];
+  for (const item of arr) {
+    if (Array.isArray(item)) out.push(...flatten(item));
+    else out.push(item);
+  }
+  return out;
+}
+
+// Group test results by status with reduce
+interface TestResult { name: string; status: 'passed' | 'failed' | 'skipped'; }
+
+const results: TestResult[] = [
+  { name: 'login', status: 'passed' },
+  { name: 'cart', status: 'failed' },
+  { name: 'search', status: 'passed' },
+];
+
+const byStatus = results.reduce<Record<string, string[]>>((acc, t) => {
+  (acc[t.status] ??= []).push(t.name);
+  return acc;
+}, {});
+console.log(byStatus);   // { passed: [ 'login', 'search' ], failed: [ 'cart' ] }
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Two sum with a Map (TS)</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+function twoSum(nums: number[], target: number): [number, number] | null {
+  const seen = new Map<number, number>();     // value -> index
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need)!, i];
+    seen.set(nums[i], i);
+  }
+  return null;
+}
+console.log(twoSum([2, 7, 11, 15], 9));        // [ 0, 1 ]
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Write a generic <code>retry()</code> and <code>waitUntil()</code> helper</span><span class="t hot">SDET favourite</span><span class="t med">Medium</span></summary><div class="a">
+    <p>This tests async/await, generics and error handling together, and it's something a framework really needs (for example, retrying a token call against a slow auth service).</p>
+```typescript
+const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+async function retry<T>(fn: () => Promise<T>, attempts = 3, delayMs = 1000): Promise<T> {
+  let lastError: unknown;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      return await fn();                 // 'return await' so the catch below works
+    } catch (err) {
+      lastError = err;
+      console.log(`Attempt ${i}/${attempts} failed`);
+      if (i < attempts) await sleep(delayMs);
+    }
+  }
+  throw lastError;
+}
+
+async function waitUntil(
+  condition: () => Promise<boolean>,
+  timeoutMs = 10_000,
+  intervalMs = 500,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await condition()) return;
+    await sleep(intervalMs);
+  }
+  throw new Error(`Condition not met within ${timeoutMs} ms`);
+}
+
+// usage
+// const token = await retry(() => api.getToken(), 3, 500);
+// await waitUntil(async () => (await api.getOrder(id)).status === 'SHIPPED', 30_000);
+```
+    <p>Then say: "Inside Playwright tests I'd use the built-ins instead: <code>expect.poll()</code> and <code>expect(...).toPass()</code>, and <code>retries</code> in the config for whole tests."</p>
+  </div></details>
+
+  <h3 class="sub">JavaScript concepts they ask Playwright engineers</h3>
+
+  <details class="qa"><summary><span class="q">Predict the output: setTimeout vs Promise (event loop)</span><span class="t hot">Very common</span></summary><div class="a">
+```typescript
+console.log('1');
+setTimeout(() => console.log('2'), 0);
+Promise.resolve().then(() => console.log('3'));
+console.log('4');
+// Output: 1 4 3 2
+```
+    <p>Synchronous code runs first (1, 4). Then the <b>microtask queue</b> (promise callbacks) is drained (3). Only then does the event loop take the next <b>macrotask</b> (timers) (2). Microtasks always run before the next macrotask.</p>
+```typescript
+for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);   // 3 3 3
+for (let j = 0; j < 3; j++) setTimeout(() => console.log(j), 0);   // 0 1 2
+```
+    <p><code>var</code> is function-scoped, so one <code>i</code> is shared and is 3 by the time the timers fire. <code>let</code> is block-scoped and creates a new binding per iteration.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What happens if you forget <code>await</code> in a Playwright test?</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>The call returns a pending Promise and the test moves on immediately. Typical symptoms:</p>
+    <ul>
+      <li>The next step runs before the click or navigation finished, so the test is <b>flaky</b>.</li>
+      <li>An assertion such as <code>expect(locator).toBeVisible()</code> without <code>await</code> <b>never fails</b>. The test passes falsely.</li>
+      <li>The test ends while actions are still pending, and you get errors like "Target page, context or browser has been closed".</li>
+    </ul>
+    <p><b>Prevention:</b> the ESLint rule <code>@typescript-eslint/no-floating-promises</code> (and <code>eslint-plugin-playwright</code>, which flags missing awaits on Playwright APIs) in CI.</p>
+```typescript
+// WRONG: forEach does not wait for async callbacks
+items.forEach(async item => { await page.getByLabel('Search').fill(item); });
+
+// RIGHT: for...of waits for each iteration
+for (const item of items) {
+  await page.getByLabel('Search').fill(item);
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Promise.all vs allSettled vs race vs any; sequential vs parallel awaits</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Method</th><th>Resolves when</th><th>Rejects when</th></tr></thead>
+      <tbody>
+        <tr><td><code>Promise.all</code></td><td>all fulfil, giving an array of values</td><td>the <b>first</b> one rejects (fail-fast)</td></tr>
+        <tr><td><code>Promise.allSettled</code></td><td>all settle, giving <code>{status, value | reason}</code> for each</td><td>never</td></tr>
+        <tr><td><code>Promise.race</code></td><td>the first one settles (fulfils)</td><td>the first one settles (rejects)</td></tr>
+        <tr><td><code>Promise.any</code></td><td>the first one <b>fulfils</b></td><td>all reject (<code>AggregateError</code>)</td></tr>
+      </tbody>
+    </table></div>
+```typescript
+// Sequential: about 3 x latency
+for (const id of [1, 2, 3]) await api.getUser(id);
+
+// Parallel: about 1 x latency
+const users = await Promise.all([1, 2, 3].map(id => api.getUser(id)));
+
+// Playwright: start waiting BEFORE the click that triggers the event
+const [download] = await Promise.all([
+  page.waitForEvent('download'),
+  page.getByRole('button', { name: 'Export' }).click(),
+]);
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>var</code> vs <code>let</code> vs <code>const</code>, hoisting, and <code>==</code> vs <code>===</code></span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><code>var</code>: function-scoped, hoisted and initialised as <code>undefined</code>, can be redeclared. Avoid it.</li>
+      <li><code>let</code>: block-scoped, hoisted but in the <b>temporal dead zone</b> until declared, so access before declaration throws a ReferenceError.</li>
+      <li><code>const</code>: like <code>let</code> but cannot be reassigned. The object it points to <b>can</b> still be mutated (<code>const arr = []; arr.push(1)</code> is fine).</li>
+      <li><code>==</code> converts types before comparing (<code>'5' == 5</code> is true, <code>null == undefined</code> is true). <code>===</code> compares value and type. Always use <code>===</code>.</li>
+      <li><code>null</code> is "intentionally empty"; <code>undefined</code> is "not assigned". <code>typeof null</code> is <code>'object'</code> (a historical bug).</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Closures and arrow functions vs normal functions (<code>this</code>)</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+function counter() {
+  let count = 0;                 // private, survives after counter() returns
+  return () => ++count;
+}
+const next = counter();
+next(); next();
+console.log(next());             // 3
+```
+    <p>A <b>closure</b> is a function that remembers the variables of the scope it was created in. In tests this is how fixtures or factories keep private state.</p>
+    <p><b>Arrow functions</b> don't have their own <code>this</code>; they take it from the enclosing scope. That's why arrows are safe as callbacks inside class methods (page objects), while a normal <code>function</code> callback would lose <code>this</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">map vs forEach vs filter vs reduce</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><code>forEach</code>: runs a function for side effects and returns <code>undefined</code>. You can't <code>break</code> out of it, and it doesn't wait for async callbacks.</li>
+      <li><code>map</code>: returns a <b>new array</b> of the same length with transformed items.</li>
+      <li><code>filter</code>: returns a new array with the items that pass the test.</li>
+      <li><code>reduce</code>: folds the array into one value (sum, object, grouped map).</li>
+      <li><code>find</code> / <code>some</code> / <code>every</code>: first match / any match / all match. They stop early.</li>
+    </ul>
+```typescript
+const prices = [499, 1299, 99];
+const total = prices.reduce((sum, p) => sum + p, 0);        // 1897
+const withTax = prices.map(p => Math.round(p * 1.18));      // [589, 1533, 117]
+const cheap = prices.filter(p => p < 500);                  // [499, 99]
+```
+  </div></details>
+
+  <h3 class="sub">TypeScript specifics</h3>
+
+  <details class="qa"><summary><span class="q"><code>interface</code> vs <code>type</code></span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li>Both describe object shapes and both can be extended (<code>extends</code> or <code>&amp;</code>).</li>
+      <li><b>interface</b>: can be re-opened and merged (declaration merging) and implemented by classes. Use it for object contracts such as API response models and page-object contracts.</li>
+      <li><b>type</b>: can also express unions (<code>'qa' | 'prod'</code>), tuples, primitives, mapped and conditional types. Use it for unions and computed types.</li>
+    </ul>
+```typescript
+interface User { id: number; name: string; email?: string }   // optional field
+type Env = 'qa' | 'staging' | 'prod';                          // union: only type can do this
+type UserSummary = Pick<User, 'id' | 'name'>;                  // utility type
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>any</code> vs <code>unknown</code> vs <code>never</code>; type assertion and <code>!</code></span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><code>any</code>: turns type checking off. Anything goes, and bugs slip through.</li>
+      <li><code>unknown</code>: "could be anything, but you must check before using it". This is the safe choice for <code>JSON.parse</code> output or caught errors.</li>
+      <li><code>never</code>: a value that can't exist. It's the return type of a function that always throws, and it's used for exhaustive <code>switch</code> checks.</li>
+      <li><code>value as User</code> is a type assertion: you tell the compiler to trust you. It is <b>not</b> a runtime check.</li>
+      <li><code>value!</code> is a non-null assertion: you promise it isn't <code>null</code> or <code>undefined</code>.</li>
+    </ul>
+```typescript
+const body: unknown = await response.json();
+if (typeof body === 'object' && body !== null && 'id' in body) {
+  console.log((body as { id: number }).id);   // narrowed first, then used
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Generics and utility types (Partial, Pick, Omit, Record, Readonly)</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+import { APIResponse } from '@playwright/test';
+
+// Generic helper: typed JSON body from a Playwright API response
+async function json<T>(response: APIResponse): Promise<T> {
+  return (await response.json()) as T;
+}
+
+interface Booking { id: number; guest: string; nights: number; paid: boolean }
+
+type NewBooking   = Omit<Booking, 'id'>;            // body for POST (server creates id)
+type BookingPatch = Partial<Booking>;               // all fields optional, for PATCH
+type BookingCard  = Pick<Booking, 'guest' | 'nights'>;
+type ByEnv        = Record<'qa' | 'prod', string>;  // { qa: string; prod: string }
+const urls: Readonly<ByEnv> = { qa: 'https://qa.app.com', prod: 'https://app.com' };
+
+// const booking = await json<Booking>(await request.get('/bookings/1'));
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Access modifiers, parameter properties, abstract classes (used in POM)</span><span class="t med">Medium</span></summary><div class="a">
+```typescript
+import { Page, Locator, expect } from '@playwright/test';
+
+export abstract class BasePage {
+  // 'protected readonly page' declares and assigns the field in one go
+  constructor(protected readonly page: Page) {}
+
+  abstract readonly path: string;            // each page must define its URL
+
+  async open(): Promise<void> {
+    await this.page.goto(this.path);
+  }
+}
+
+export class LoginPage extends BasePage {
+  readonly path = '/login';
+  private readonly username: Locator = this.page.getByLabel('Username');
+  private readonly password: Locator = this.page.getByLabel('Password');
+  private readonly submit: Locator = this.page.getByRole('button', { name: 'Sign in' });
+
+  async login(user: string, pass: string): Promise<void> {
+    await this.username.fill(user);
+    await this.password.fill(pass);
+    await this.submit.click();
+  }
+
+  async expectError(message: string): Promise<void> {
+    await expect(this.page.getByRole('alert')).toHaveText(message);
+  }
+}
+```
+    <p><code>private</code> and <code>protected</code> are checked at compile time only. JavaScript's <code>#field</code> is private at runtime too. <code>readonly</code> stops reassignment.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Optional chaining <code>?.</code>, nullish coalescing <code>??</code> vs <code>||</code>, destructuring and spread</span><span class="t easy">Easy</span></summary><div class="a">
+```typescript
+const user = { name: 'Asha', address: null as null | { city: string }, retries: 0 };
+
+console.log(user.address?.city);        // undefined (no crash)
+console.log(user.retries || 3);         // 3  <- || treats 0, '' and false as missing
+console.log(user.retries ?? 3);         // 0  <- ?? only treats null/undefined as missing
+
+const { name, ...rest } = user;         // destructuring + rest
+const copy = { ...user, retries: 2 };   // spread: shallow copy with an override
+const merged = [...[1, 2], ...[3]];     // [1, 2, 3]
+```
+  </div></details>
+</section>

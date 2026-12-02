@@ -1,0 +1,1071 @@
+
+<!-- ===================== 04 JAVA CODING ===================== -->
+<section class="sec" id="java-coding" data-short="Java programs">
+  <div class="eyebrow">Section 04 · Coding round</div>
+  <h2>Java programs for the coding round</h2>
+  <p class="lead">These are the programs Capgemini panels ask most for automation roles: strings, arrays and numbers first, then collections and streams. For each one, try writing it yourself before opening the card. Every solution compiles and has the expected output in a comment.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+    <span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span><span class="t med">Medium</span>
+  </div>
+
+  <div class="callout key">
+    <b class="h">Three patterns solve most of these</b>
+    <ol>
+      <li><b>Count array</b> <code>int[256]</code> indexed by character: frequency, duplicates, anagrams, first unique, all without collections.</li>
+      <li><b>Two pointers</b> (<code>left</code> / <code>right</code>): reverse, palindrome, remove duplicates in a sorted array, merge sorted arrays.</li>
+      <li><b>HashMap / HashSet</b>: when collections are allowed, for O(n) frequency, duplicates, two-sum.</li>
+    </ol>
+  </div>
+
+  <h3 class="sub">Strings</h3>
+
+  <details class="qa"><summary><span class="q">Reverse a string without using <code>reverse()</code></span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class ReverseString {
+
+    // Way 1: loop from the end (simple, but O(n^2) because Strings are immutable)
+    static String reverseLoop(String s) {
+        String rev = "";
+        for (int i = s.length() - 1; i >= 0; i--) {
+            rev = rev + s.charAt(i);
+        }
+        return rev;
+    }
+
+    // Way 2: two pointers on a char array - O(n) time
+    static String reverseTwoPointer(String s) {
+        char[] chars = s.toCharArray();
+        int left = 0, right = chars.length - 1;
+        while (left < right) {
+            char temp = chars[left];
+            chars[left] = chars[right];
+            chars[right] = temp;
+            left++;
+            right--;
+        }
+        return new String(chars);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(reverseLoop("Capgemini"));            // inimegpaC
+        System.out.println(reverseTwoPointer("Playwright"));     // thgirwyalP
+        System.out.println(new StringBuilder("Java").reverse()); // avaJ  (built-in way)
+    }
+}
+```
+    <p><b>Talk about:</b> why way 1 is slow (each <code>+</code> creates a new String object), and that <code>StringBuilder</code> is the efficient, mutable choice.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Check if a string is a palindrome (ignore case and symbols)</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class PalindromeString {
+
+    static boolean isPalindrome(String s) {
+        String clean = s.replaceAll("[^A-Za-z0-9]", "").toLowerCase();
+        int left = 0, right = clean.length() - 1;
+        while (left < right) {
+            if (clean.charAt(left) != clean.charAt(right)) return false;
+            left++;
+            right--;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isPalindrome("Madam"));                          // true
+        System.out.println(isPalindrome("A man, a plan, a canal: Panama")); // true
+        System.out.println(isPalindrome("Selenium"));                       // false
+    }
+}
+```
+    <p>Quick alternative: <code>clean.equals(new StringBuilder(clean).reverse().toString())</code>. O(n) time either way.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Count vowels and consonants in a string (e.g. your name)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class VowelConsonantCount {
+    public static void main(String[] args) {
+        String text = "Capgemini Hyderabad";
+        int vowels = 0, consonants = 0;
+
+        for (char ch : text.toLowerCase().toCharArray()) {
+            if (ch >= 'a' && ch <= 'z') {                 // only letters
+                if (ch == 'a' || ch == 'e' || ch == 'i' || ch == 'o' || ch == 'u') {
+                    vowels++;
+                } else {
+                    consonants++;
+                }
+            }                                             // spaces/digits/symbols ignored
+        }
+        System.out.println("Vowels: " + vowels + ", Consonants: " + consonants);
+        // Vowels: 7, Consonants: 11
+    }
+}
+```
+    <p>Edge cases to mention: uppercase (handled by <code>toLowerCase()</code>), spaces and digits (skipped), empty string (prints 0 and 0). A shorter vowel check is <code>"aeiou".indexOf(ch) != -1</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find duplicate and unique characters <b>without using collections</b></span><span class="t hot">Asked at Capgemini</span><span class="t med">Medium</span></summary><div class="a">
+    <p>Arrays are not collections, so an <code>int[256]</code> count array is allowed. Index it by the character's code.</p>
+```java
+public class DuplicateCharsNoCollections {
+    public static void main(String[] args) {
+        String s = "programming";
+
+        int[] count = new int[256];                 // index = character code (ASCII)
+        for (int i = 0; i < s.length(); i++) {
+            count[s.charAt(i)]++;
+        }
+
+        boolean[] printed = new boolean[256];       // report each char once, in order
+        String duplicates = "", unique = "";
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (printed[ch]) continue;
+            printed[ch] = true;
+            if (count[ch] > 1) duplicates += ch + "=" + count[ch] + " ";
+            else unique += ch + " ";
+        }
+        System.out.println("Duplicates: " + duplicates); // r=2 g=2 m=2
+        System.out.println("Unique: " + unique);         // p o a i n
+    }
+}
+```
+    <p>If they say <b>no arrays either</b>, use nested loops (O(n²)):</p>
+```java
+for (int i = 0; i < s.length(); i++) {
+    char ch = s.charAt(i);
+    if (s.indexOf(ch) != i) continue;      // this char was already handled
+    int c = 0;
+    for (int j = 0; j < s.length(); j++) {
+        if (s.charAt(j) == ch) c++;
+    }
+    System.out.println(ch + " -> " + c + (c > 1 ? " (duplicate)" : " (unique)"));
+}
+```
+    <p><b>Mention:</b> <code>int[256]</code> assumes ASCII input. For any Unicode text use <code>int[65536]</code> or a <code>HashMap</code>. Time O(n), space O(1) (fixed-size array).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Count the frequency of each character (HashMap and Java 8 streams)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+public class CharFrequency {
+    public static void main(String[] args) {
+        String s = "automation";
+
+        // Way 1: LinkedHashMap keeps first-seen order (HashMap would not)
+        Map<Character, Integer> freq = new LinkedHashMap<>();
+        for (char ch : s.toCharArray()) {
+            freq.put(ch, freq.getOrDefault(ch, 0) + 1);   // or: freq.merge(ch, 1, Integer::sum);
+        }
+        System.out.println(freq); // {a=2, u=1, t=2, o=2, m=1, i=1, n=1}
+
+        // Way 2: streams
+        Map<Character, Long> freq2 = s.chars()
+                .mapToObj(c -> (char) c)
+                .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
+        System.out.println(freq2); // same output
+    }
+}
+```
+    <p>Follow-up: "print only characters that occur more than once" means filter on <code>value &gt; 1</code>. "Which occurs most?" is in the max-occurring card below.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find the first non-repeating (and first repeating) character</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class FirstNonRepeating {
+
+    static Character firstUnique(String s) {
+        Map<Character, Integer> count = new LinkedHashMap<>();
+        for (char ch : s.toCharArray()) count.put(ch, count.getOrDefault(ch, 0) + 1);
+        for (Map.Entry<Character, Integer> e : count.entrySet()) {
+            if (e.getValue() == 1) return e.getKey();
+        }
+        return null;                                   // no unique character
+    }
+
+    static Character firstRepeating(String s) {
+        Set<Character> seen = new HashSet<>();
+        for (char ch : s.toCharArray()) {
+            if (!seen.add(ch)) return ch;              // add() is false if already there
+        }
+        return null;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(firstUnique("swiss"));      // w
+        System.out.println(firstUnique("aabbcc"));     // null
+        System.out.println(firstRepeating("abcdbea")); // b
+    }
+}
+```
+    <p>Without collections: build <code>int[256]</code> counts, then loop over the <b>string</b> again (not the array) and return the first char with count 1.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Check if two strings are anagrams</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.Arrays;
+
+public class AnagramCheck {
+
+    // Way 1: sort both - O(n log n)
+    static boolean bySorting(String a, String b) {
+        char[] x = a.replace(" ", "").toLowerCase().toCharArray();
+        char[] y = b.replace(" ", "").toLowerCase().toCharArray();
+        if (x.length != y.length) return false;
+        Arrays.sort(x);
+        Arrays.sort(y);
+        return Arrays.equals(x, y);
+    }
+
+    // Way 2: one count array - O(n), no sorting
+    static boolean byCounting(String a, String b) {
+        a = a.replace(" ", "").toLowerCase();
+        b = b.replace(" ", "").toLowerCase();
+        if (a.length() != b.length()) return false;
+        int[] count = new int[256];
+        for (int i = 0; i < a.length(); i++) {
+            count[a.charAt(i)]++;
+            count[b.charAt(i)]--;
+        }
+        for (int c : count) {
+            if (c != 0) return false;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(bySorting("Listen", "Silent"));         // true
+        System.out.println(byCounting("Dormitory", "Dirty room")); // true
+        System.out.println(byCounting("Test", "Taste"));           // false
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Reverse the order of words, and reverse each word in a sentence</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class ReverseWords {
+    public static void main(String[] args) {
+        String s = "  I love   Java automation ";
+        String[] words = s.trim().split("\\s+");      // \\s+ handles multiple spaces
+
+        // 1) Reverse the order of words
+        StringBuilder order = new StringBuilder();
+        for (int i = words.length - 1; i >= 0; i--) {
+            order.append(words[i]);
+            if (i > 0) order.append(" ");
+        }
+        System.out.println(order);   // automation Java love I
+
+        // 2) Reverse each word, keep word order
+        StringBuilder each = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            each.append(new StringBuilder(words[i]).reverse());
+            if (i < words.length - 1) each.append(" ");
+        }
+        System.out.println(each);    // I evol avaJ noitamotua
+    }
+}
+```
+    <p><b>Trap:</b> <code>split(" ")</code> gives empty strings when there are several spaces. Use <code>trim().split("\\s+")</code>. If they ban <code>split</code>, walk the string and collect characters until a space.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Count the words in a sentence and how often each word occurs</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class WordCount {
+    public static void main(String[] args) {
+        String text = "test the test and test the code";
+        String[] words = text.toLowerCase().trim().split("\\s+");
+        System.out.println("Total words: " + words.length);   // 7
+
+        Map<String, Integer> freq = new LinkedHashMap<>();
+        for (String w : words) {
+            freq.merge(w, 1, Integer::sum);
+        }
+        System.out.println(freq);   // {test=3, the=2, and=1, code=1}
+
+        // duplicate words only
+        freq.forEach((word, c) -> { if (c > 1) System.out.println(word + " repeated " + c + " times"); });
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Remove duplicate characters from a string (keep first occurrence)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.stream.Collectors;
+
+public class RemoveDuplicateChars {
+    public static void main(String[] args) {
+        String s = "programming";
+
+        // Way 1: boolean array (no collections)
+        boolean[] seen = new boolean[256];
+        StringBuilder out = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (!seen[ch]) {
+                seen[ch] = true;
+                out.append(ch);
+            }
+        }
+        System.out.println(out);   // progamin
+
+        // Way 2: streams
+        String viaStream = s.chars().distinct()
+                .mapToObj(c -> String.valueOf((char) c))
+                .collect(Collectors.joining());
+        System.out.println(viaStream);   // progamin
+    }
+}
+```
+    <p>Third way: add each char to a <code>LinkedHashSet&lt;Character&gt;</code> (keeps insertion order, rejects duplicates).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Compress a string: "aaabbcdddd" → "a3b2c1d4"</span><span class="t med">Medium</span></summary><div class="a">
+```java
+public class StringCompression {
+
+    static String compress(String s) {
+        if (s == null || s.isEmpty()) return s;
+        StringBuilder out = new StringBuilder();
+        int count = 1;
+        for (int i = 1; i <= s.length(); i++) {
+            if (i < s.length() && s.charAt(i) == s.charAt(i - 1)) {
+                count++;
+            } else {
+                out.append(s.charAt(i - 1)).append(count);   // close the current run
+                count = 1;
+            }
+        }
+        return out.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(compress("aaabbcdddd"));   // a3b2c1d4
+        System.out.println(compress("x"));            // x1
+    }
+}
+```
+    <p>The loop runs to <code>i == s.length()</code> on purpose, so the last run is written out. Interviewers check that.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find the maximum occurring character</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class MaxOccurringChar {
+    public static void main(String[] args) {
+        String s = "test automation";
+        int[] count = new int[256];
+        char maxChar = ' ';
+        int max = 0;
+        for (char ch : s.toCharArray()) {
+            if (ch == ' ') continue;
+            count[ch]++;
+            if (count[ch] > max) {
+                max = count[ch];
+                maxChar = ch;
+            }
+        }
+        System.out.println(maxChar + " occurs " + max + " times");   // t occurs 4 times
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Count letters, digits, spaces and special characters</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class CharTypes {
+    public static void main(String[] args) {
+        String s = "Selenium 4.21 @ Hyd!";
+        int letters = 0, digits = 0, spaces = 0, special = 0;
+        for (char ch : s.toCharArray()) {
+            if (Character.isLetter(ch)) letters++;
+            else if (Character.isDigit(ch)) digits++;
+            else if (Character.isWhitespace(ch)) spaces++;
+            else special++;
+        }
+        System.out.println(letters + " letters, " + digits + " digits, "
+                + spaces + " spaces, " + special + " special");
+        // 11 letters, 3 digits, 3 spaces, 3 special
+    }
+}
+```
+    <p>Without <code>Character</code> helpers: <code>(ch &gt;= 'a' &amp;&amp; ch &lt;= 'z') || (ch &gt;= 'A' &amp;&amp; ch &lt;= 'Z')</code> and <code>ch &gt;= '0' &amp;&amp; ch &lt;= '9'</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Swap two strings without a third variable</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class SwapStrings {
+    public static void main(String[] args) {
+        String a = "Hello", b = "World";
+        a = a + b;                                     // HelloWorld
+        b = a.substring(0, a.length() - b.length());   // Hello
+        a = a.substring(b.length());                   // World
+        System.out.println("a=" + a + ", b=" + b);     // a=World, b=Hello
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Check balanced brackets: "{[()()]}"</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class BalancedBrackets {
+
+    static boolean isBalanced(String s) {
+        Deque<Character> stack = new ArrayDeque<>();
+        for (char ch : s.toCharArray()) {
+            if (ch == '(' || ch == '[' || ch == '{') {
+                stack.push(ch);
+            } else if (ch == ')' || ch == ']' || ch == '}') {
+                if (stack.isEmpty()) return false;
+                char open = stack.pop();
+                if ((ch == ')' && open != '(') || (ch == ']' && open != '[') || (ch == '}' && open != '{')) {
+                    return false;
+                }
+            }
+        }
+        return stack.isEmpty();   // leftovers like "((" are unbalanced
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isBalanced("{[()()]}"));   // true
+        System.out.println(isBalanced("([)]"));       // false
+        System.out.println(isBalanced("(("));         // false
+    }
+}
+```
+    <p>Why <code>ArrayDeque</code> and not <code>Stack</code>? <code>Stack</code> extends <code>Vector</code> (synchronized, legacy). <code>ArrayDeque</code> is the recommended stack.</p>
+  </div></details>
+
+  <h3 class="sub">Arrays</h3>
+
+  <details class="qa"><summary><span class="q">Find the largest and second largest number (one pass)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class SecondLargest {
+    public static void main(String[] args) {
+        int[] nums = {12, 35, 1, 10, 34, 35, 1};
+        int first = Integer.MIN_VALUE, second = Integer.MIN_VALUE;
+
+        for (int n : nums) {
+            if (n > first) {
+                second = first;
+                first = n;
+            } else if (n > second && n != first) {   // n != first skips duplicates of the max
+                second = n;
+            }
+        }
+        if (second == Integer.MIN_VALUE) System.out.println("No second largest");
+        else System.out.println("Largest: " + first + ", Second: " + second); // Largest: 35, Second: 34
+
+        // Streams way
+        Integer second2 = Arrays.stream(nums).boxed().distinct()
+                .sorted(Comparator.reverseOrder()).skip(1).findFirst().orElse(null);
+        System.out.println(second2);   // 34
+    }
+}
+```
+    <p><b>Don't</b> just sort and take <code>a[length-2]</code>. With duplicates (<code>35, 35</code>) that returns 35. Mention it before they ask. Second smallest works the same with the signs flipped.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Remove duplicates from an array (unsorted with a Set, sorted in place without)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class RemoveDuplicatesArray {
+    public static void main(String[] args) {
+        // Unsorted, keep order -> LinkedHashSet
+        int[] a = {4, 2, 4, 1, 2, 9};
+        Set<Integer> set = new LinkedHashSet<>();
+        for (int n : a) set.add(n);
+        System.out.println(set);   // [4, 2, 1, 9]
+
+        // Sorted, in place, no collections -> two pointers
+        int[] b = {1, 1, 2, 3, 3, 3, 7};
+        int k = 0;                               // index of the last unique value
+        for (int i = 1; i < b.length; i++) {
+            if (b[i] != b[k]) {
+                k++;
+                b[k] = b[i];
+            }
+        }
+        for (int i = 0; i <= k; i++) System.out.print(b[i] + " ");   // 1 2 3 7
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find the duplicate elements in an array</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class FindDuplicates {
+    public static void main(String[] args) {
+        int[] a = {3, 7, 3, 9, 7, 7, 1};
+
+        // Way 1: HashSet - O(n)
+        Set<Integer> seen = new HashSet<>();
+        Set<Integer> dups = new LinkedHashSet<>();
+        for (int n : a) {
+            if (!seen.add(n)) dups.add(n);
+        }
+        System.out.println(dups);   // [3, 7]
+
+        // Way 2: no collections - nested loops, O(n^2)
+        for (int i = 0; i < a.length; i++) {
+            boolean reported = false;
+            for (int k = 0; k < i; k++) {
+                if (a[k] == a[i]) { reported = true; break; }   // value seen earlier
+            }
+            if (reported) continue;
+            for (int j = i + 1; j < a.length; j++) {
+                if (a[i] == a[j]) { System.out.print(a[i] + " "); break; }
+            }
+        }
+        // prints: 3 7
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find the missing number in 1..n</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class MissingNumber {
+    public static void main(String[] args) {
+        int[] a = {1, 2, 4, 5, 6};               // 1..6 with one missing
+        int n = a.length + 1;
+        int expected = n * (n + 1) / 2;          // 21
+        int actual = 0;
+        for (int x : a) actual += x;             // 18
+        System.out.println("Missing: " + (expected - actual));   // Missing: 3
+
+        // XOR way - no overflow for large n
+        int xor = 0;
+        for (int i = 1; i <= n; i++) xor ^= i;
+        for (int x : a) xor ^= x;
+        System.out.println("Missing: " + xor);   // Missing: 3
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Two sum: find indices of two numbers that add up to a target</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class TwoSum {
+
+    static int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> seen = new HashMap<>();   // value -> index
+        for (int i = 0; i < nums.length; i++) {
+            int need = target - nums[i];
+            if (seen.containsKey(need)) return new int[]{seen.get(need), i};
+            seen.put(nums[i], i);
+        }
+        return new int[0];
+    }
+
+    public static void main(String[] args) {
+        System.out.println(Arrays.toString(twoSum(new int[]{2, 7, 11, 15}, 9)));   // [0, 1]
+
+        // Variant asked often: print ALL pairs with sum = target (brute force)
+        int[] a = {1, 5, 7, -1, 5};
+        int target = 6;
+        for (int i = 0; i < a.length; i++)
+            for (int j = i + 1; j < a.length; j++)
+                if (a[i] + a[j] == target) System.out.println(a[i] + " + " + a[j]);
+        // 1 + 5, 1 + 5, 7 + -1
+    }
+}
+```
+    <p>Say: brute force is O(n²); the HashMap version is O(n) time and O(n) space.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Sort an array without <code>Arrays.sort()</code> (bubble sort)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.Arrays;
+
+public class BubbleSort {
+    public static void main(String[] args) {
+        int[] a = {5, 1, 4, 2, 8};
+        for (int i = 0; i < a.length - 1; i++) {
+            boolean swapped = false;
+            for (int j = 0; j < a.length - 1 - i; j++) {   // last i items are already in place
+                if (a[j] > a[j + 1]) {                     // use < for descending
+                    int temp = a[j];
+                    a[j] = a[j + 1];
+                    a[j + 1] = temp;
+                    swapped = true;
+                }
+            }
+            if (!swapped) break;                            // no swaps = already sorted
+        }
+        System.out.println(Arrays.toString(a));   // [1, 2, 4, 5, 8]
+    }
+}
+```
+    <p>O(n²) worst case, O(n) best case thanks to the <code>swapped</code> flag. For strings, compare with <code>a[j].compareTo(a[j + 1]) &gt; 0</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Move all zeros to the end (keep order of the others)</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.Arrays;
+
+public class MoveZeros {
+    public static void main(String[] args) {
+        int[] a = {0, 1, 0, 3, 12};
+        int pos = 0;
+        for (int i = 0; i < a.length; i++) {
+            if (a[i] != 0) a[pos++] = a[i];     // pack non-zeros to the front
+        }
+        while (pos < a.length) a[pos++] = 0;    // fill the rest with zeros
+        System.out.println(Arrays.toString(a)); // [1, 3, 12, 0, 0]
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Reverse an array in place, and rotate it by k</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.Arrays;
+
+public class RotateArray {
+
+    static void reverse(int[] a, int from, int to) {
+        while (from < to) {
+            int t = a[from]; a[from] = a[to]; a[to] = t;
+            from++;
+            to--;
+        }
+    }
+
+    // Rotate right by k: reverse all, reverse first k, reverse the rest
+    static void rotateRight(int[] a, int k) {
+        if (a.length == 0) return;
+        k = k % a.length;
+        reverse(a, 0, a.length - 1);
+        reverse(a, 0, k - 1);
+        reverse(a, k, a.length - 1);
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 3, 4, 5, 6, 7};
+        rotateRight(a, 3);
+        System.out.println(Arrays.toString(a));   // [5, 6, 7, 1, 2, 3, 4]
+
+        int[] b = {10, 20, 30};
+        reverse(b, 0, b.length - 1);
+        System.out.println(Arrays.toString(b));   // [30, 20, 10]
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Merge two sorted arrays into one sorted array</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.Arrays;
+
+public class MergeSorted {
+    public static void main(String[] args) {
+        int[] a = {1, 4, 7}, b = {2, 3, 8, 10};
+        int[] out = new int[a.length + b.length];
+        int i = 0, j = 0, k = 0;
+        while (i < a.length && j < b.length) {
+            out[k++] = (a[i] <= b[j]) ? a[i++] : b[j++];
+        }
+        while (i < a.length) out[k++] = a[i++];   // copy leftovers
+        while (j < b.length) out[k++] = b[j++];
+        System.out.println(Arrays.toString(out)); // [1, 2, 3, 4, 7, 8, 10]
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Maximum subarray sum (Kadane's algorithm)</span><span class="t med">Medium</span></summary><div class="a">
+```java
+public class MaxSubarray {
+    public static void main(String[] args) {
+        int[] a = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+        int best = a[0], current = a[0];
+        for (int i = 1; i < a.length; i++) {
+            current = Math.max(a[i], current + a[i]);   // extend the run or start fresh
+            best = Math.max(best, current);
+        }
+        System.out.println(best);   // 6  -> from 4, -1, 2, 1
+    }
+}
+```
+    <p>O(n) time, O(1) space. Starting from <code>a[0]</code> (not 0) makes it correct for all-negative arrays.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Find common elements of two arrays</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.util.*;
+
+public class CommonElements {
+    public static void main(String[] args) {
+        int[] a = {1, 5, 3, 9, 5}, b = {5, 9, 2, 5};
+
+        Set<Integer> setA = new HashSet<>();
+        for (int n : a) setA.add(n);
+        Set<Integer> common = new LinkedHashSet<>();
+        for (int n : b) {
+            if (setA.contains(n)) common.add(n);
+        }
+        System.out.println(common);   // [5, 9]
+
+        // Or: setA.retainAll(setOfB) keeps only shared values
+    }
+}
+```
+  </div></details>
+
+  <h3 class="sub">Numbers</h3>
+
+  <details class="qa"><summary><span class="q">Fibonacci series (iterative and recursive)</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class Fibonacci {
+
+    static void printSeries(int count) {           // O(n)
+        int a = 0, b = 1;
+        for (int i = 0; i < count; i++) {
+            System.out.print(a + " ");
+            int next = a + b;
+            a = b;
+            b = next;
+        }
+        System.out.println();
+    }
+
+    static int fib(int n) {                          // O(2^n) - say it is slow
+        if (n <= 1) return n;
+        return fib(n - 1) + fib(n - 2);
+    }
+
+    public static void main(String[] args) {
+        printSeries(10);               // 0 1 1 2 3 5 8 13 21 34
+        System.out.println(fib(7));    // 13
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Check prime, and print primes in a range</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class PrimeNumbers {
+
+    static boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int i = 2; (long) i * i <= n; i++) {   // only up to sqrt(n)
+            if (n % i == 0) return false;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isPrime(29));   // true
+        for (int i = 1; i <= 30; i++) {
+            if (isPrime(i)) System.out.print(i + " ");
+        }
+        // 2 3 5 7 11 13 17 19 23 29
+    }
+}
+```
+    <p>Why √n: if n = a × b, one of the factors is at most √n. Time O(√n) per number.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Factorial (iterative, recursive, and for large n)</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+import java.math.BigInteger;
+
+public class Factorial {
+
+    static long iterative(int n) {
+        long result = 1;
+        for (int i = 2; i <= n; i++) result *= i;
+        return result;
+    }
+
+    static long recursive(int n) {
+        return (n <= 1) ? 1 : n * recursive(n - 1);
+    }
+
+    static BigInteger big(int n) {                  // long overflows after 20!
+        BigInteger r = BigInteger.ONE;
+        for (int i = 2; i <= n; i++) r = r.multiply(BigInteger.valueOf(i));
+        return r;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(iterative(5));    // 120
+        System.out.println(recursive(10));   // 3628800
+        System.out.println(big(25));         // 15511210043330985984000000
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Armstrong number (153 = 1³ + 5³ + 3³)</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class Armstrong {
+
+    static boolean isArmstrong(int n) {
+        int digits = String.valueOf(n).length();
+        int sum = 0, temp = n;
+        while (temp > 0) {
+            int d = temp % 10;
+            sum += (int) Math.pow(d, digits);
+            temp /= 10;
+        }
+        return sum == n;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isArmstrong(153));    // true
+        System.out.println(isArmstrong(9474));   // true  (6561+256+2401+256)
+        System.out.println(isArmstrong(123));    // false
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Reverse a number and check palindrome number</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class ReverseNumber {
+
+    static int reverse(int n) {
+        int rev = 0;
+        while (n != 0) {
+            rev = rev * 10 + n % 10;
+            n /= 10;
+        }
+        return rev;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(reverse(12345));   // 54321
+        int x = 1221;
+        System.out.println(x == reverse(x) ? "Palindrome" : "Not palindrome");   // Palindrome
+    }
+}
+```
+    <p>Mention overflow: reversing 1,999,999,999 overflows <code>int</code>. Use <code>long</code> or check before multiplying.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Swap two numbers without a temp variable</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class SwapNumbers {
+    public static void main(String[] args) {
+        int a = 10, b = 20;
+        a = a + b;    // 30
+        b = a - b;    // 10
+        a = a - b;    // 20
+        System.out.println("a=" + a + ", b=" + b);   // a=20, b=10
+
+        int x = 5, y = 9;   // XOR way: no overflow risk
+        x = x ^ y;
+        y = x ^ y;          // 5
+        x = x ^ y;          // 9
+        System.out.println("x=" + x + ", y=" + y);   // x=9, y=5
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Sum of digits, count of digits, FizzBuzz and other quick ones</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class QuickOnes {
+    public static void main(String[] args) {
+        // Sum and count of digits
+        int n = 98765, sum = 0, count = 0;
+        while (n > 0) { sum += n % 10; count++; n /= 10; }
+        System.out.println("Sum=" + sum + ", digits=" + count);   // Sum=35, digits=5
+
+        // FizzBuzz 1..15
+        for (int i = 1; i <= 15; i++) {
+            if (i % 15 == 0) System.out.print("FizzBuzz ");
+            else if (i % 3 == 0) System.out.print("Fizz ");
+            else if (i % 5 == 0) System.out.print("Buzz ");
+            else System.out.print(i + " ");
+        }
+        System.out.println();
+
+        // Element that appears once when every other appears twice (XOR)
+        int[] a = {4, 1, 2, 1, 2};
+        int single = 0;
+        for (int v : a) single ^= v;
+        System.out.println(single);   // 4
+
+        // Leap year
+        int year = 2028;
+        boolean leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+        System.out.println(leap);     // true
+
+        // Print 1..5 without a loop (recursion)
+        printUpTo(5);                 // 1 2 3 4 5
+    }
+
+    static void printUpTo(int n) {
+        if (n == 0) return;
+        printUpTo(n - 1);
+        System.out.print(n + " ");
+    }
+}
+```
+  </div></details>
+
+  <h3 class="sub">Patterns</h3>
+
+  <details class="qa"><summary><span class="q">Star and number patterns: triangle, pyramid, Floyd's triangle</span><span class="t hot">Asked at Capgemini</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+public class Patterns {
+    public static void main(String[] args) {
+        int n = 4;
+
+        // 1) Right triangle
+        for (int i = 1; i <= n; i++) {
+            for (int j = 1; j <= i; j++) System.out.print("* ");
+            System.out.println();
+        }
+
+        // 2) Centered pyramid: (n - i) spaces, then i stars
+        for (int i = 1; i <= n; i++) {
+            for (int s = 1; s <= n - i; s++) System.out.print(" ");
+            for (int j = 1; j <= i; j++) System.out.print("* ");
+            System.out.println();
+        }
+
+        // 3) Inverted triangle
+        for (int i = n; i >= 1; i--) {
+            for (int j = 1; j <= i; j++) System.out.print("* ");
+            System.out.println();
+        }
+
+        // 4) Floyd's triangle
+        int num = 1;
+        for (int i = 1; i <= n; i++) {
+            for (int j = 1; j <= i; j++) System.out.print(num++ + " ");
+            System.out.println();
+        }
+    }
+}
+```
+```none
+1) *            2)    *         3) * * * *       4) 1
+   * *               * *            * * *           2 3
+   * * *            * * *           * *             4 5 6
+   * * * *         * * * *          *               7 8 9 10
+```
+    <p><b>Trick:</b> the outer loop is rows, the inner loops are what is printed on each row (spaces, then stars). Say that rule and any pattern becomes easy.</p>
+  </div></details>
+
+  <h3 class="sub">Collections &amp; Java 8 streams</h3>
+
+  <details class="qa"><summary><span class="q">Sort a HashMap by value</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.*;
+import java.util.stream.Collectors;
+
+public class SortMapByValue {
+    public static void main(String[] args) {
+        Map<String, Integer> scores = new HashMap<>();
+        scores.put("Ravi", 72);
+        scores.put("Anu", 91);
+        scores.put("John", 65);
+
+        // Way 1: list of entries + comparator (descending)
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(scores.entrySet());
+        entries.sort(Map.Entry.comparingByValue(Comparator.reverseOrder()));
+        for (Map.Entry<String, Integer> e : entries) {
+            System.out.println(e.getKey() + " " + e.getValue());   // Anu 91, Ravi 72, John 65
+        }
+
+        // Way 2: stream into a LinkedHashMap so the order is kept (ascending)
+        Map<String, Integer> sorted = scores.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue())
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
+                        (x, y) -> x, LinkedHashMap::new));
+        System.out.println(sorted);   // {John=65, Ravi=72, Anu=91}
+    }
+}
+```
+    <p>Sorting by <b>key</b> is easier: <code>new TreeMap&lt;&gt;(scores)</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Java 8 streams practice: filter, sum, second highest, group by, max salary</span><span class="t hot">Senior panels love this</span><span class="t med">Medium</span></summary><div class="a">
+```java
+import java.util.*;
+import java.util.stream.Collectors;
+
+public class StreamsPractice {
+
+    record Employee(String name, String dept, double salary) {}   // Java 16+; use a class on Java 8/11
+
+    public static void main(String[] args) {
+        List<Integer> nums = Arrays.asList(5, 3, 8, 3, 10, 8, 1);
+
+        List<Integer> evens = nums.stream().filter(n -> n % 2 == 0).collect(Collectors.toList()); // [8, 10, 8]
+        int sum = nums.stream().mapToInt(Integer::intValue).sum();                                 // 38
+        int secondHighest = nums.stream().distinct()
+                .sorted(Comparator.reverseOrder()).skip(1).findFirst().orElseThrow();              // 8
+        Set<Integer> seen = new HashSet<>();
+        List<Integer> dups = nums.stream().filter(n -> !seen.add(n)).distinct()
+                .collect(Collectors.toList());                                                     // [3, 8]
+        long countAbove4 = nums.stream().filter(n -> n > 4).count();                               // 4
+
+        List<Employee> emps = List.of(
+                new Employee("Asha", "QA", 90000),
+                new Employee("Ravi", "Dev", 120000),
+                new Employee("Arun", "QA", 75000),
+                new Employee("Meena", "Dev", 110000));
+
+        Employee top = emps.stream()
+                .max(Comparator.comparingDouble(Employee::salary)).orElseThrow();          // Ravi
+        Map<String, List<String>> namesByDept = emps.stream().collect(Collectors.groupingBy(
+                Employee::dept, Collectors.mapping(Employee::name, Collectors.toList())));  // QA=[Asha, Arun], Dev=[Ravi, Meena]
+        Map<String, Double> avgByDept = emps.stream().collect(Collectors.groupingBy(
+                Employee::dept, Collectors.averagingDouble(Employee::salary)));              // QA=82500.0, Dev=115000.0
+        List<String> namesWithA = emps.stream().map(Employee::name)
+                .filter(n -> n.startsWith("A")).sorted().collect(Collectors.toList());     // [Arun, Asha]
+
+        System.out.println(evens + " " + sum + " " + secondHighest + " " + dups + " " + countAbove4);
+        System.out.println(top.name() + " " + namesByDept + " " + avgByDept + " " + namesWithA);
+    }
+}
+```
+    <p>Know the vocabulary: <b>intermediate</b> operations (<code>filter</code>, <code>map</code>, <code>sorted</code>, <code>distinct</code>) are lazy; a <b>terminal</b> operation (<code>collect</code>, <code>count</code>, <code>forEach</code>, <code>findFirst</code>) runs the pipeline. A stream can be consumed only once. <code>groupingBy</code> returns a <code>HashMap</code>, so key order may differ from the comment.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Practice set: 15 more to try on your own (hints only)</span><span class="t">Self-practice</span></summary><div class="a">
+    <ol>
+      <li><b>Are two strings rotations?</b> ("abcd", "cdab"). Hint: <code>(a + a).contains(b)</code> with equal lengths.</li>
+      <li><b>Longest word in a sentence.</b> Hint: split on <code>\\s+</code>, track the max length.</li>
+      <li><b>Capitalise the first letter of every word.</b> Hint: <code>Character.toUpperCase(w.charAt(0)) + w.substring(1)</code>.</li>
+      <li><b>Remove all vowels.</b> Hint: <code>s.replaceAll("[aeiouAEIOU]", "")</code>, then do it again with a loop.</li>
+      <li><b>Count occurrences of a given character.</b> Hint: loop, or <code>s.length() - s.replace("a", "").length()</code>.</li>
+      <li><b>Third largest number.</b> Hint: extend the first/second pattern with a third variable.</li>
+      <li><b>Is the array sorted?</b> Hint: one pass comparing <code>a[i] &gt; a[i+1]</code>.</li>
+      <li><b>Intersection of two sorted arrays without collections.</b> Hint: two pointers, move the smaller one.</li>
+      <li><b>Decimal to binary without built-ins.</b> Hint: repeated <code>% 2</code> and <code>/ 2</code>, then reverse.</li>
+      <li><b>GCD and LCM.</b> Hint: Euclid <code>gcd(b, a % b)</code>; <code>lcm = a / gcd * b</code>.</li>
+      <li><b>Count each digit in a number.</b> Hint: <code>int[10]</code> counts with <code>n % 10</code>.</li>
+      <li><b>Transpose a matrix and sum each row.</b> Hint: <code>t[j][i] = m[i][j]</code>.</li>
+      <li><b>Longest substring without repeating characters.</b> Hint: sliding window plus last-seen index array. <span class="t hard">Hard</span></li>
+      <li><b>All permutations of a string.</b> Hint: recursion, fix one char and permute the rest. <span class="t hard">Hard</span></li>
+      <li><b>Check if a number is a perfect number</b> (6 = 1+2+3). Hint: sum divisors up to n/2.</li>
+    </ol>
+  </div></details>
+</section>

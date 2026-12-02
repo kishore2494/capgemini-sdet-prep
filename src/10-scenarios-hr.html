@@ -1,0 +1,265 @@
+
+<!-- ===================== 12 SCENARIOS ===================== -->
+<section class="sec" id="scenarios" data-short="Scenario questions">
+  <div class="eyebrow">Section 12 · Technical round 2 / Managerial</div>
+  <h2>Scenario and senior-level questions</h2>
+  <p class="lead">For a 7–12 year SDET, the second round is mostly "what would you do if…". Structure your answers: <b>situation → what you did → result (with a number)</b>. Put your own project details into the sample answers below; real examples beat textbook ones.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <div class="callout key">
+    <b class="h">Prepare 3 stories before Saturday</b>
+    <ol>
+      <li>A time you <b>sped up or stabilised</b> a test suite (hours → minutes, flaky % down).</li>
+      <li>A time you <b>found a critical bug</b> or stopped a bad release.</li>
+      <li>A time you <b>led or influenced</b> others: a migration, a new framework, mentoring, a disagreement you resolved.</li>
+    </ol>
+    <p>With those three, written in STAR form with numbers, you can answer most behavioural questions.</p>
+  </div>
+
+  <details class="qa"><summary><span class="q">The regression suite takes 6 hours. How do you bring it down?</span><span class="t hot">Very common</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li><b>Measure first:</b> which tests are slowest, what is waiting time vs real work, and what fails or retries.</li>
+      <li><b>Run in parallel:</b> TestNG <code>parallel</code> with <code>ThreadLocal</code> drivers on Selenoid/Grid, or Playwright workers plus <code>--shard</code> across CI agents.</li>
+      <li><b>Remove waste:</b> replace <code>Thread.sleep</code> with explicit or auto waits; log in once (cookies / <code>storageState</code>); create test data through APIs instead of UI steps.</li>
+      <li><b>Push tests down the pyramid:</b> validation and business rules belong at the API level, which runs in milliseconds. Keep UI tests for real user journeys.</li>
+      <li><b>Prune:</b> delete duplicate and low-value tests; tag them into smoke (PR), regression (nightly) and extended tiers.</li>
+      <li><b>Infrastructure:</b> headless runs, block heavy third-party scripts, enough CI agents, cached dependencies in Docker images.</li>
+    </ol>
+    <p class="say">I'd profile the run first. In my last project, sleeps and UI-based data setup were about 40% of the time. We moved setup to APIs, removed sleeps, ran 8 parallel workers on Selenoid and moved form-validation checks to API tests. The run dropped from about 5 hours to 45 minutes, with smoke on every PR in under 10 minutes.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Tests pass locally but fail in CI. How do you investigate?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Get evidence:</b> screenshots, video, Playwright trace, browser console and network logs from the CI run, not guesses.</li>
+      <li><b>Common causes:</b>
+        <ul>
+          <li>headless viewport smaller than local, so elements are hidden in a responsive layout → set a fixed viewport;</li>
+          <li>a slower CI machine exposes timing issues → proper waits, not longer sleeps;</li>
+          <li>parallel runs share test data → unique data per test;</li>
+          <li>different environment, config or secrets → check env variables;</li>
+          <li>browser or driver version differences → pin versions or use a Docker image;</li>
+          <li>time zone or locale → set them explicitly;</li>
+          <li>missing fonts or OS libraries → official Docker images;</li>
+          <li>network or firewall rules in CI.</li>
+        </ul>
+      </li>
+      <li><b>Reproduce the CI conditions locally:</b> run the same Docker image, headless, with the same worker count.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A critical bug reached production. What do you do?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ol>
+      <li><b>Contain first:</b> help reproduce it quickly, assess impact, support the hotfix or rollback, and verify the fix in production with a targeted check.</li>
+      <li><b>No blame, find the gap:</b> why didn't our tests catch it? Missing scenario, wrong test data, untested environment config, a test that was quarantined, a requirement that changed late?</li>
+      <li><b>Close the gap:</b> add an automated regression test for exactly this case at the lowest useful level (unit, API or UI), and update the test strategy or checklist if it's a category of bug.</li>
+      <li><b>Share:</b> a short RCA in the retrospective with the action items and owners.</li>
+    </ol>
+    <p class="say">First I help contain it: reproduce, confirm impact, verify the hotfix. Then we do a blameless root cause. Last time it was a currency rounding bug that only happened with a specific locale; our data only used en-US. We added locale-based API tests and a locale matrix to the nightly run.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What should and shouldn't be automated? How do you decide?</span><span class="t hot">Common</span></summary><div class="a">
+    <div class="grid2">
+      <div><h4>Automate</h4><ul>
+        <li>Stable, repetitive regression flows</li>
+        <li>Business-critical journeys (login, checkout, payment, subscription)</li>
+        <li>Data-heavy checks (many combinations)</li>
+        <li>API and contract checks</li>
+        <li>Smoke checks after each deploy</li>
+        <li>Cross-browser checks</li>
+      </ul></div>
+      <div><h4>Keep manual (or don't automate yet)</h4><ul>
+        <li>Exploratory and usability testing</li>
+        <li>Features still changing every sprint</li>
+        <li>One-time checks</li>
+        <li>Visual judgement calls (unless visual testing is set up)</li>
+        <li>CAPTCHA, hardware-dependent steps</li>
+      </ul></div>
+    </div>
+    <p>Decision factors: <b>frequency × business risk × stability × cost to automate and maintain</b>. Start with high-risk, high-frequency flows; review the suite every quarter and delete tests that no longer pay for themselves.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">The release is tomorrow and you can't test everything. What do you do?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>Risk-based testing:</b> list what changed (diffs, stories), what's business-critical, and what broke before. Test the intersection first.</li>
+      <li>Run the automated smoke and regression, and spend manual time on new or changed features and their integrations.</li>
+      <li>Be transparent: share what was tested, what wasn't, and the known risks with the PO and the release manager. The <b>business</b> makes the go/no-go call with that information. Quality isn't the tester's secret.</li>
+      <li>Afterwards: schedule the gaps, and raise in the retrospective why testing time got squeezed.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A developer says "it's not a bug" or "works on my machine"</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Bring <b>evidence</b>: exact steps, environment, build, data, screenshots or video, logs, a trace or a curl command.</li>
+      <li>Point to the <b>acceptance criteria</b> or spec. If the requirement is unclear, involve the PO. It's a product decision, not a debate between two people.</li>
+      <li>Reproduce it together. Environment differences are often the real finding.</li>
+      <li>Keep it about the product and the user, never personal.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Locators keep breaking every release. How do you fix that for good?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Agree a <b>test-id contract</b> with developers: <code>data-testid</code> on key elements, added in the same PR as the feature, and a lint or review rule that they aren't removed.</li>
+      <li>Prefer user-facing locators (role, label), which survive CSS and DOM refactors.</li>
+      <li>Keep locators only in page objects, so one change fixes everything.</li>
+      <li>Run the UI smoke on developers' pull requests, so a broken locator fails <i>their</i> build, not the nightly run.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Write a test strategy for a new feature (e.g. "subscription upgrade")</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li><b>Understand:</b> acceptance criteria, user roles, integrations (payment gateway, entitlement service, email), non-functional needs.</li>
+      <li><b>Levels:</b>
+        <ul>
+          <li>unit tests (developers): price calculation, proration;</li>
+          <li><b>API tests</b>: plans, upgrade and downgrade rules, invalid cards, idempotent payment retries, entitlement updated;</li>
+          <li><b>contract tests</b> with the payment and entitlement services;</li>
+          <li><b>UI E2E</b> for 2–3 key journeys only;</li>
+          <li>email/notification check through a test inbox.</li>
+        </ul>
+      </li>
+      <li><b>Non-functional:</b> performance of the upgrade API, security (can't upgrade someone else's account, price tampering), accessibility of the flow, cross-browser and mobile.</li>
+      <li><b>Data and environments:</b> test cards, sandbox payment gateway, feature flag on and off.</li>
+      <li><b>CI:</b> where each layer runs, exit criteria, which metrics are reported.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How would you test a video-streaming application? (likely client domain for Job 2)</span><span class="t jd2">Job 2</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li><b>Playback:</b> start time, buffering, seek, pause/resume, end of stream, autoplay next episode, resume from where you left off across devices.</li>
+      <li><b>Adaptive bitrate:</b> quality changes when bandwidth drops (network throttling), no stalls.</li>
+      <li><b>Entitlements and plans:</b> which content each subscription tier can watch; ad-supported vs ad-free; parental controls and profiles; concurrent-stream limits.</li>
+      <li><b>Geo and licensing:</b> content availability by region (emulate with geolocation or a VPN or test headers), DRM-protected playback on supported browsers.</li>
+      <li><b>Subtitles and audio tracks</b>, accessibility (captions, keyboard control, screen readers).</li>
+      <li><b>Devices:</b> web, mobile, smart TV and console apps; responsive layouts.</li>
+      <li><b>Analytics and events:</b> play/pause/heartbeat events fired correctly (intercept network calls in Playwright and assert the payloads).</li>
+      <li><b>APIs and catalogue:</b> search, recommendations, metadata (GraphQL is common here), CDN and cache headers.</li>
+      <li><b>Automation angle:</b> Playwright can drive the player's controls and assert on the <code>&lt;video&gt;</code> element's state through <code>page.evaluate</code> (<code>currentTime</code>, <code>paused</code>, <code>readyState</code>), and <code>page.route</code> can simulate CDN failures.</li>
+    </ul>
+```typescript
+const video = page.locator('video');
+await page.getByRole('button', { name: 'Play' }).click();
+await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(3);
+expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you use AI tools (Copilot, Cursor, Claude) in test automation?</span><span class="t jd2">Job 2 nice-to-have</span></summary><div class="a">
+    <ul>
+      <li><b>Where it helps:</b> boilerplate (page objects, API models from a JSON sample), converting Selenium tests to Playwright, generating test-data variations and edge cases from acceptance criteria, explaining unfamiliar code, writing regex and XPath, summarising failure logs.</li>
+      <li><b>How I keep it safe:</b> I review every line; generated tests must fail when the feature is broken (I check that the assertion really asserts); no secrets, customer data or proprietary code pasted into tools the company hasn't approved; all output goes through the same PR review and CI.</li>
+      <li><b>Measured value:</b> for example, "converting our first 200 Selenium tests took about 40% less time with AI drafts, but each needed review: the AI often guessed locators or skipped waits for specific network responses".</li>
+    </ul>
+    <p class="say">I use AI assistants as a fast pair programmer: drafting page objects, converting Selenium tests, suggesting edge cases. I never merge what I haven't read and run. I check that each generated test actually fails when it should, and I follow the company's policy on what code and data can be shared with the tool.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you mentor juniors and review test code?</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li>A short <b>coding guide</b> for the framework (locator rules, naming, no sleeps, one behaviour per test) and example tests to copy.</li>
+      <li><b>PR review checklist:</b> independent tests, meaningful assertions, no hard-coded data or secrets, page objects used correctly, waits correct, readable names, test fails for the right reason.</li>
+      <li>Pair programming on the first few tests; give juniors ownership of a module; celebrate fixes of flaky tests as much as new tests.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you estimate automation effort for a sprint or a project?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>Break the work down: framework or setup work (one-time), new page objects, number of test cases by complexity (simple / medium / complex, for example 1 / 3 / 6 hours), test data and API helpers, CI integration, plus about 20% for stabilisation and reviews.</li>
+      <li>Use historical velocity from previous sprints, and re-estimate after the first iteration.</li>
+      <li>State assumptions and risks (environment stability, test-id availability, unclear requirements).</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Accessibility and performance: what can automation cover?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>Accessibility:</b> run axe-core inside Playwright (<code>@axe-core/playwright</code>) on key pages and fail on serious violations; role-based locators already catch missing labels. Manual screen-reader checks are still needed.</li>
+      <li><b>Performance:</b> keep functional suites functional. Use k6, JMeter or Gatling for load tests on APIs; track page-load metrics separately (Lighthouse CI). A simple response-time assertion in API tests catches big regressions early.</li>
+    </ul>
+```typescript
+import AxeBuilder from '@axe-core/playwright';
+
+test('home page has no serious accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious).toEqual([]);
+});
+```
+  </div></details>
+</section>
+
+<!-- ===================== 13 HR ===================== -->
+<section class="sec" id="hr" data-short="Managerial & HR">
+  <div class="eyebrow">Section 13 · Managerial &amp; HR round</div>
+  <h2>Managerial and HR round</h2>
+  <p class="lead">Short, but people do lose offers here. Be consistent with your resume, positive about your current employer, and clear about notice period and salary expectations.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <div class="card">
+    <h4>Know the company (2 minutes)</h4>
+    <ul>
+      <li>Capgemini: a global IT services and consulting company, headquartered in <b>Paris</b>, founded in <b>1967</b> by Serge Kampf. Roughly 340,000 people in 50+ countries; <b>India is its largest workforce</b>.</li>
+      <li><b>Capgemini Engineering</b> (formed from the Altran acquisition in 2019) is the brand on the Hyderabad Playwright role.</li>
+      <li>Seven values: <b>Honesty, Boldness, Trust, Freedom, Team spirit, Modesty, Fun</b>.</li>
+      <li>Quality Engineering &amp; Testing is a dedicated professional community there (it's the "community" named on Job 1).</li>
+      <li>Check capgemini.com for the latest numbers and news the evening before, so you can mention something current.</li>
+    </ul>
+  </div>
+
+  <details class="qa"><summary><span class="q">Why do you want to leave your current company?</span><span class="t hot">Always asked</span></summary><div class="a">
+    <p>Stay positive and forward-looking: growth, scale, technology, ownership. Never criticise your current manager or company.</p>
+    <p class="say">I've learned a lot there. I built our Playwright framework and run the CI pipeline. I'm now looking for larger-scale, multi-team work, for example owning test strategy across UI, API and microservices for a global client, and that kind of scope is what Capgemini's Quality Engineering practice offers.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Why Capgemini?</span><span class="t hot">Always asked</span></summary><div class="a">
+    <p class="say">Three reasons. First, scale and variety: global clients and large programmes where quality engineering has real impact. Second, the technology direction: this role is Playwright-first, with CI/CD and AI-assisted tooling, which is where I want to grow. Third, learning: Capgemini invests in certifications and lets people move across accounts and domains.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Current and expected CTC: how to answer</span><span class="t hot">Always asked</span></summary><div class="a">
+    <ul>
+      <li>State your current CTC <b>honestly</b>. It's verified against payslips, and a mismatch can cancel an offer.</li>
+      <li>Give a <b>researched range</b> for the expected CTC, based on the market for your years and skills (Playwright plus Java plus CI/CD is in demand), not just a percentage hike.</li>
+      <li>Mention anything that matters: variable pay, joining bonus if you lose a bonus by leaving, notice-period buyout.</li>
+      <li>Stay flexible but don't undersell: "I'm looking for something in the range of X to Y, depending on the role's scope and the overall package."</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Notice period, joining date, location and hybrid</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li>Know your exact notice period, and whether it can be shortened or bought out. Say it plainly.</li>
+      <li>Job 1 is <b>Hyderabad</b>; Job 2 lists <b>Bangalore, Hyderabad, Pune or Chennai, hybrid</b>. Have a clear first preference and say whether you're open to the others.</li>
+      <li>Client-facing projects may need specific shift timings for overlap with the client's time zone. Say honestly what you can do.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Strengths and weaknesses</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>Strength</b>: one, with proof. "I make suites reliable: I took our flaky rate from 8% to under 1% by…"</li>
+      <li><b>Weakness</b>: real, small, and something you're actively improving. "I used to take on too much myself during releases; now I split work earlier and delegate with clear checklists." Avoid fake weaknesses like "I'm a perfectionist".</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Tell me about a conflict in your team and how you handled it</span><span class="t med">Medium</span></summary><div class="a">
+    <p>STAR, focused on the outcome and what you learned, not on who was wrong.</p>
+    <p class="say">Developers wanted to skip UI tests on PRs because they slowed merges. Instead of arguing, I measured: the UI smoke took 22 minutes. I proposed a 6-minute critical-path subset on PRs and the full set after merge. Both sides agreed, merge time dropped, and we still caught two breaking changes in the following sprint before they reached QA.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Where do you see yourself in 3–5 years?</span><span class="t easy">Easy</span></summary><div class="a">
+    <p class="say">Growing into a test architect or quality engineering lead role: owning test strategy across teams, building platforms other engineers use, and mentoring. This role is a direct step in that direction.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Questions to ask the interviewer at the end</span><span class="t hot">Always do this</span></summary><div class="a">
+    <ul>
+      <li>What does the current automation stack look like, and is there a Selenium → Playwright migration planned?</li>
+      <li>Which client and domain would I work on, and how big is the QA team?</li>
+      <li>How is quality measured on this project: coverage, escaped defects, pipeline stability?</li>
+      <li>What would success look like for me in the first 90 days?</li>
+      <li>What are the next steps in the process, and when can I expect to hear back?</li>
+    </ul>
+    <p>Asking good questions shows real interest. Never say "no questions".</p>
+  </div></details>
+</section>

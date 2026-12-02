@@ -1,0 +1,534 @@
+
+<!-- ===================== 11 FRAMEWORK / BDD / CI-CD ===================== -->
+<section class="sec" id="framework" data-short="Framework · BDD · CI/CD">
+  <div class="eyebrow">Section 11 · Technical &amp; managerial rounds</div>
+  <h2>Framework design, BDD, CI/CD and tooling</h2>
+  <p class="lead">Job 1 asks for frameworks "from scratch (Hybrid, POM, Data-Driven, Keyword-Driven, BDD)" plus Jenkins, Azure DevOps or GitLab CI. Job 2 asks for Maven, npm, Git, Jenkins, GitHub Actions, Docker/Selenoid, SonarQube and ReportPortal. This section covers each tool to the depth an interviewer will probe.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">Framework design</h3>
+
+  <details class="qa"><summary><span class="q">Types of automation frameworks: linear, modular, data-driven, keyword-driven, hybrid, BDD</span><span class="t hot">Job 1 lists these</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Type</th><th>Idea</th><th>Pros / cons</th></tr></thead>
+      <tbody>
+        <tr><td>Linear (record &amp; playback)</td><td>steps written top to bottom</td><td>fast to start; unmaintainable</td></tr>
+        <tr><td>Modular</td><td>reusable functions/modules per feature</td><td>less duplication</td></tr>
+        <tr><td><b>Data-driven</b></td><td>same test, data from Excel/CSV/JSON/DB</td><td>broad coverage with little code</td></tr>
+        <tr><td><b>Keyword-driven</b></td><td>test steps are keywords in a sheet (OPEN, TYPE, CLICK) mapped to code</td><td>non-coders can write tests; the engine is complex and debugging is hard</td></tr>
+        <tr><td><b>Hybrid</b></td><td>POM + data-driven (+ keywords or BDD)</td><td>the most common in real projects</td></tr>
+        <tr><td><b>BDD</b></td><td>Gherkin scenarios (Given/When/Then) bound to step code</td><td>shared language with business; extra layer to maintain</td></tr>
+      </tbody>
+    </table></div>
+    <p>Keyword-driven engine in a few lines:</p>
+```java
+// Excel row:  TC01 | TYPE | id=username | standard_user
+public void execute(String keyword, By locator, String data) {
+    switch (keyword.toUpperCase()) {
+        case "OPEN"   -> driver.get(data);
+        case "TYPE"   -> driver.findElement(locator).sendKeys(data);
+        case "CLICK"  -> driver.findElement(locator).click();
+        case "VERIFY" -> Assert.assertEquals(driver.findElement(locator).getText(), data);
+        default       -> throw new IllegalArgumentException("Unknown keyword: " + keyword);
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How would you design an automation framework from scratch?</span><span class="t hot">Job 1: "from scratch"</span><span class="t senior">Senior</span></summary><div class="a">
+    <ol>
+      <li><b>Understand the context:</b> app type and stack, what devs use (Java or TS), browsers and devices, CI tool, release cadence, team skills, what must be tested at the UI vs the API level.</li>
+      <li><b>Pick tools:</b> the same language as the devs; Playwright (or Selenium if real Safari, legacy browsers or team skills require it); runner (Playwright Test, or TestNG); API (Playwright request or REST Assured); reporting (HTML + Allure/ReportPortal).</li>
+      <li><b>Architecture:</b> layers (tests → pages/flows → core → utils), folder structure, naming and coding standards, lint, PR reviews.</li>
+      <li><b>Core services:</b> environment config and secrets; browser lifecycle; parallel isolation from day one; waits (or auto-wait); logging; screenshots, video and traces on failure; retry policy; custom exceptions.</li>
+      <li><b>Test data:</b> generated, unique data created through APIs and cleaned up; static reference data in JSON.</li>
+      <li><b>CI/CD:</b> Docker image, pipeline stages (PR smoke, nightly regression), quality gates, report publishing, Slack/Teams notifications.</li>
+      <li><b>Adoption:</b> README, a "how to add a test" guide, example tests, pairing sessions.</li>
+      <li><b>Start small:</b> 10–15 critical smoke flows, measure stability and time, then grow.</li>
+    </ol>
+    <div class="grid2">
+<div>
+```none
+Java + Selenium/TestNG (Maven)
+automation-framework/
+├── pom.xml
+├── testng-smoke.xml, testng-regression.xml
+├── Jenkinsfile, Dockerfile
+└── src/test/
+    ├── java/
+    │   ├── base/       BaseTest, BasePage
+    │   ├── core/       DriverFactory, ConfigReader, TokenManager
+    │   ├── pages/      LoginPage, CartPage
+    │   ├── api/        clients/, models/, specs/
+    │   ├── tests/      ui/, api/
+    │   ├── listeners/  Screenshot, Retry
+    │   └── utils/      ExcelReader, JsonReader, DataFactory
+    └── resources/
+        ├── config/     qa.properties, staging.properties
+        ├── testdata/   login.xlsx, users.json
+        ├── schemas/    booking.json
+        └── log4j2.xml
+```
+</div>
+<div>
+```none
+Playwright + TypeScript (npm)
+e2e/
+├── playwright.config.ts
+├── package.json, package-lock.json
+├── env/            .env.qa, .env.staging
+├── fixtures/       index.ts  (test.extend)
+├── pages/          BasePage.ts, LoginPage.ts
+├── api/            clients/, models/
+├── tests/
+│   ├── auth.setup.ts
+│   ├── ui/         *.spec.ts
+│   └── api/        *.spec.ts
+├── data/           users.json
+├── utils/          helpers.ts
+├── Dockerfile
+└── .github/workflows/playwright.yml
+```
+</div>
+    </div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you manage test data?</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Generate, don't share:</b> each test creates what it needs (API or DB calls in setup) with unique values (timestamps, UUIDs, Faker) and deletes it afterwards. That's what makes parallel runs safe.</li>
+      <li><b>Static reference data</b> (countries, products, roles) in JSON/YAML per environment.</li>
+      <li><b>Data-driven inputs</b> in Excel/CSV/JSON through <code>@DataProvider</code> or loops.</li>
+      <li><b>Per-worker accounts</b> for things that can't be created on the fly (for example, user N for worker N).</li>
+      <li>No real customer data (PII) in test environments; mask anything copied from production.</li>
+      <li>Secrets only from the CI secret store or a vault.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">BDD with Cucumber</h3>
+
+  <details class="qa"><summary><span class="q">Explain Cucumber BDD: feature files, step definitions, hooks, tags, Scenario Outline, runner</span><span class="t hot">Job 1</span><span class="t med">Medium</span></summary><div class="a">
+```gherkin
+@login @smoke
+Feature: Login
+  As a registered user I want to log in so that I can see my dashboard
+
+  Background:
+    Given the user is on the login page
+
+  Scenario: Successful login
+    When the user logs in with "standard_user" and "secret_sauce"
+    Then the dashboard is displayed
+
+  Scenario Outline: Login errors
+    When the user logs in with "<username>" and "<password>"
+    Then the error "<message>" is shown
+
+    Examples:
+      | username    | password | message                    |
+      | locked_user | secret   | Sorry, this user is locked |
+      |             | secret   | Username is required       |
+```
+```java
+// ---------- steps/LoginSteps.java ----------
+public class LoginSteps {
+    private final TestContext ctx;            // shared state, injected by PicoContainer
+    private LoginPage loginPage;
+
+    public LoginSteps(TestContext ctx) { this.ctx = ctx; }
+
+    @Given("the user is on the login page")
+    public void onLoginPage() {
+        loginPage = new LoginPage(ctx.getDriver());
+        loginPage.open();
+    }
+
+    @When("the user logs in with {string} and {string}")
+    public void login(String user, String pass) {
+        loginPage.login(user, pass);
+    }
+
+    @Then("the error {string} is shown")
+    public void errorShown(String message) {
+        Assert.assertEquals(loginPage.getError(), message);
+    }
+}
+
+// ---------- hooks/Hooks.java ----------
+public class Hooks {
+    private final TestContext ctx;
+    public Hooks(TestContext ctx) { this.ctx = ctx; }
+
+    @Before
+    public void setUp() { ctx.startBrowser(); }
+
+    @After
+    public void tearDown(Scenario scenario) {
+        if (scenario.isFailed()) {
+            byte[] png = ((TakesScreenshot) ctx.getDriver()).getScreenshotAs(OutputType.BYTES);
+            scenario.attach(png, "image/png", scenario.getName());
+        }
+        ctx.quitBrowser();
+    }
+}
+
+// ---------- runner/TestRunner.java ----------
+@CucumberOptions(
+        features = "src/test/resources/features",
+        glue = {"steps", "hooks"},
+        tags = "@smoke and not @wip",
+        plugin = {"pretty", "html:target/cucumber.html", "json:target/cucumber.json"})
+public class TestRunner extends AbstractTestNGCucumberTests {
+    @Override
+    @DataProvider(parallel = true)            // run scenarios in parallel
+    public Object[][] scenarios() {
+        return super.scenarios();
+    }
+}
+```
+    <ul>
+      <li><b>Background</b>: steps that run before every scenario in the feature. <b>Scenario Outline + Examples</b>: the same scenario per data row. <b>DataTable</b>: a table passed into one step.</li>
+      <li><b>Glue</b>: packages with step definitions and hooks. <b>Tags</b> filter runs: <code>-Dcucumber.filter.tags="@smoke and not @wip"</code>.</li>
+      <li><b>Sharing state between step classes</b>: dependency injection (PicoContainer or Spring) with a <code>TestContext</code> object, never static fields.</li>
+      <li>Good BDD: scenarios describe <b>behaviour</b> in business language ("the user logs in"), not UI clicks ("click the button with id submit").</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Build tools &amp; Git</h3>
+
+  <details class="qa"><summary><span class="q">Maven: lifecycle, pom.xml essentials, Surefire, profiles, useful commands</span><span class="t jd2">Job 2</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Default lifecycle:</b> <code>validate → compile → test → package → verify → install → deploy</code>. Running a phase runs every phase before it (<code>mvn test</code> compiles first).</li>
+      <li><b>pom.xml:</b> coordinates (groupId, artifactId, version), properties, dependencies (with <code>scope</code>: <code>compile</code>, <code>test</code>, <code>provided</code>), build plugins, profiles.</li>
+      <li><b>Surefire</b> runs tests in the <code>test</code> phase (pointed at your <code>testng.xml</code>); <b>Failsafe</b> runs integration tests in <code>verify</code>.</li>
+      <li>Dependencies are downloaded from Maven Central into <code>~/.m2</code>. Transitive dependencies come automatically; conflicts are resolved "nearest wins". Use <code>&lt;exclusions&gt;</code> and <code>mvn dependency:tree</code> to debug them.</li>
+    </ul>
+```xml
+<properties>
+  <maven.compiler.release>17</maven.compiler.release>
+  <suiteXmlFile>testng.xml</suiteXmlFile>
+</properties>
+
+<dependencies>
+  <!-- example versions: use the current ones in your project -->
+  <dependency>
+    <groupId>org.seleniumhq.selenium</groupId>
+    <artifactId>selenium-java</artifactId>
+    <version>4.27.0</version>
+  </dependency>
+  <dependency>
+    <groupId>org.testng</groupId>
+    <artifactId>testng</artifactId>
+    <version>7.10.2</version>
+    <scope>test</scope>
+  </dependency>
+  <dependency>
+    <groupId>io.rest-assured</groupId>
+    <artifactId>rest-assured</artifactId>
+    <version>5.5.0</version>
+    <scope>test</scope>
+  </dependency>
+</dependencies>
+
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-surefire-plugin</artifactId>
+      <version>3.5.2</version>
+      <configuration>
+        <suiteXmlFiles>
+          <suiteXmlFile>${suiteXmlFile}</suiteXmlFile>
+        </suiteXmlFiles>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+```
+```bash
+mvn clean test                                   # full run
+mvn test -DsuiteXmlFile=testng-smoke.xml -Denv=qa
+mvn test -Dtest=LoginTest#validLogin             # one method
+mvn test -Pstaging                               # activate a profile
+mvn -B clean test                                # batch mode (CI)
+mvn dependency:tree                              # debug version conflicts
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">npm: package.json, scripts, <code>npm ci</code> vs <code>npm install</code>, version ranges</span><span class="t jd2">Job 2</span><span class="t easy">Easy</span></summary><div class="a">
+```json
+{
+  "name": "e2e-tests",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:api": "playwright test tests/api",
+    "report": "playwright show-report",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "dotenv": "^16.4.5",
+    "typescript": "^5.6.0"
+  }
+}
+```
+    <ul>
+      <li><code>npm ci</code>: clean install of the <b>exact</b> versions in <code>package-lock.json</code>; fails if they disagree; deletes <code>node_modules</code> first. Use it in CI. <code>npm install</code> may update the lockfile.</li>
+      <li><code>^1.49.0</code> allows minor and patch updates (1.x.x); <code>~1.49.0</code> allows patch updates only; an exact version pins it. For Playwright, many teams pin exactly, because each version ships specific browser builds.</li>
+      <li><code>dependencies</code> (runtime) vs <code>devDependencies</code> (tooling and tests). <code>npx</code> runs a package's binary.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Git: daily commands, merge vs rebase, reset vs revert, stash, cherry-pick, conflicts</span><span class="t hot">Asked every time</span></summary><div class="a">
+```bash
+git clone <url>          git status            git add -p            git commit -m "msg"
+git switch -c feature/login-tests             # new branch
+git fetch origin         git pull --rebase     git push -u origin feature/login-tests
+git log --oneline --graph                      git diff main...HEAD
+git stash push -m "wip"  git stash pop         # park unfinished work
+git cherry-pick <sha>                          # copy one commit onto this branch
+git revert <sha>                               # new commit that undoes <sha> (safe on shared branches)
+git reset --soft HEAD~1                        # undo last commit, keep changes staged (local only)
+```
+    <ul>
+      <li><b>merge vs rebase:</b> merge keeps history as it happened and adds a merge commit; rebase replays your commits on top of the target for a linear history. <b>Never rebase a shared branch</b>, because it rewrites commits other people have.</li>
+      <li><b>reset vs revert:</b> reset moves the branch pointer and rewrites history (<code>--soft</code> keeps changes staged, <code>--mixed</code> keeps them unstaged, <code>--hard</code> discards them). Revert adds an undo commit, which is safe after pushing.</li>
+      <li><b>fetch vs pull:</b> fetch only downloads; pull = fetch + merge (or rebase).</li>
+      <li><b>Resolving a conflict:</b> open the files, keep the right parts between the <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> / <code>=======</code> / <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> markers, run the tests, <code>git add</code>, then <code>git commit</code> (or <code>git rebase --continue</code>).</li>
+      <li><b>Workflow:</b> feature branches, pull requests, at least one review, CI checks required before merge. Test code gets the same review as product code.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">CI/CD</h3>
+
+  <details class="qa"><summary><span class="q">Write a Jenkins pipeline (Jenkinsfile) for your test suite</span><span class="t hot">Both jobs</span><span class="t med">Medium</span></summary><div class="a">
+```groovy
+pipeline {
+    agent { label 'linux-docker' }
+
+    parameters {
+        choice(name: 'ENV', choices: ['qa', 'staging'], description: 'Target environment')
+        string(name: 'TAGS', defaultValue: '@smoke', description: 'Cucumber tags to run')
+    }
+
+    triggers { cron('H 1 * * 1-5') }                     // nightly on weekdays
+
+    options {
+        timeout(time: 90, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+    }
+
+    environment {
+        API_TOKEN = credentials('qa-api-token')          // from the Jenkins credentials store
+    }
+
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('API tests') {
+            steps { sh "mvn -B clean test -DsuiteXmlFile=testng-api.xml -Denv=${params.ENV}" }
+        }
+        stage('UI tests') {
+            steps {
+                sh """mvn -B test -DsuiteXmlFile=testng-ui.xml -Denv=${params.ENV} \
+                      -DgridUrl=http://selenoid:4444/wd/hub -Dcucumber.filter.tags='${params.TAGS}'"""
+            }
+        }
+    }
+
+    post {
+        always {
+            junit 'target/surefire-reports/*.xml'                       // test trend in Jenkins
+            archiveArtifacts artifacts: 'target/screenshots/**', allowEmptyArchive: true
+        }
+        failure {
+            echo 'Notify the team here (Slack / Teams / email plugin)'
+        }
+    }
+}
+```
+    <p>Talk about: <b>declarative vs scripted</b> pipelines; triggers (SCM webhook on PR, cron for nightly, upstream deploy job); agents and Docker agents; credentials binding; <code>post</code> blocks; parallel stages for independent suites (each with its own workspace or container).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Write a GitHub Actions workflow for Playwright with sharding</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+```yaml
+name: Playwright tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '30 20 * * *'          # nightly, 2:00 AM IST
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob
+        env:
+          BASE_URL: ${{ vars.QA_BASE_URL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report
+          retention-days: 7
+
+  merge-report:
+    if: ${{ !cancelled() }}
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: html-report
+          path: playwright-report
+          retention-days: 14
+```
+    <p>Vocabulary: <b>workflow</b> (YAML file) → <b>jobs</b> (run in parallel on runners) → <b>steps</b> (commands or <b>actions</b>). Triggers live under <code>on:</code>. Secrets and variables are set in repo or environment settings. A <b>matrix</b> fans out jobs. Azure DevOps (<code>azure-pipelines.yml</code>: stages → jobs → steps/tasks) and GitLab CI (<code>.gitlab-ci.yml</code>: stages → jobs) follow the same ideas.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What is your CI/CD testing strategy? What runs when?</span><span class="t hot">Senior must-know</span><span class="t senior">Senior</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Trigger</th><th>What runs</th><th>Time budget</th></tr></thead>
+      <tbody>
+        <tr><td>Every pull request</td><td>lint, unit, API smoke, UI smoke (critical paths, one browser)</td><td>≤ 10 min; blocks merge</td></tr>
+        <tr><td>Merge / deploy to QA</td><td>full API regression + UI regression, sharded</td><td>≤ 45 min</td></tr>
+        <tr><td>Nightly</td><td>cross-browser regression, visual tests, long flows</td><td>overnight</td></tr>
+        <tr><td>After deploy to staging/prod</td><td>read-only smoke and synthetic checks</td><td>≤ 5 min</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><b>Quality gates:</b> tests green, SonarQube gate passed, no new critical issues.</li>
+      <li><b>Feedback:</b> reports published (ReportPortal, Allure or HTML), failures posted to Slack/Teams with a link, owner assigned.</li>
+      <li><b>Flaky policy:</b> retried tests are tracked and fixed or quarantined within the sprint.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Docker for test execution: image vs container, a Dockerfile, useful commands</span><span class="t jd2">Job 2</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Image</b>: a read-only template built in layers from a Dockerfile. <b>Container</b>: a running instance of an image. Containers share the host kernel, so they're much lighter than VMs.</li>
+      <li>Why for tests: the same browsers, fonts and versions on every laptop and CI agent ("works on my machine" disappears), easy parallel scaling, and stable visual baselines.</li>
+    </ul>
+    <div class="codetabs">
+```docker|Playwright
+# Image tag must match the @playwright/test version in package.json
+FROM mcr.microsoft.com/playwright:v1.49.0-noble
+WORKDIR /tests
+COPY package*.json ./
+RUN npm ci
+COPY . .
+CMD ["npx", "playwright", "test"]
+```
+```docker|Maven + Selenium
+FROM maven:3.9-eclipse-temurin-17
+WORKDIR /tests
+COPY pom.xml .
+RUN mvn -B dependency:go-offline        # cache dependencies in a layer
+COPY src ./src
+CMD ["mvn", "-B", "test", "-DgridUrl=http://selenoid:4444/wd/hub"]
+```
+    </div>
+```bash
+docker build -t ui-tests .
+docker run --rm -e BASE_URL=https://qa.example.com -v "$PWD/reports:/tests/playwright-report" ui-tests
+docker compose up -d          # e.g. Selenium Grid or Selenoid + app dependencies
+docker ps                     # running containers
+docker logs -f <container>    # follow logs
+docker exec -it <container> sh
+```
+    <p>Selenoid and docker-selenium are covered in <a href="#selenium">Section 08</a>.</p>
+  </div></details>
+
+  <h3 class="sub">Code quality &amp; reporting</h3>
+
+  <details class="qa"><summary><span class="q">What is SonarQube and how do you use it as an SDET?</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>A <b>static code analysis</b> platform. It reports <b>bugs</b>, <b>vulnerabilities</b>, <b>security hotspots</b>, <b>code smells</b> (maintainability), <b>duplications</b> and <b>test coverage</b> (imported from JaCoCo for Java, lcov for JS/TS).</li>
+      <li><b>Quality gate</b>: pass/fail conditions, usually on <i>new code</i>, for example coverage on new code ≥ 80%, no new blocker or critical issues, duplication &lt; 3%. The pipeline fails if the gate fails.</li>
+      <li>Runs in CI: <code>mvn sonar:sonar -Dsonar.host.url=… -Dsonar.token=…</code> or <code>sonar-scanner</code> for TS; the result is shown on the pull request.</li>
+      <li><b>As an SDET:</b> I make the gate part of the pipeline, help developers read and act on coverage gaps, and also scan <b>our test framework code</b>, which is code too: duplication and complexity in page objects are real maintenance costs.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What is ReportPortal and why use it instead of a static HTML report?</span><span class="t jd2">Job 2</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li>An open-source, real-time <b>test reporting and analytics</b> server. Agents for TestNG, JUnit, Cucumber, Playwright and others stream results live: launches, test items, logs, screenshots and attachments.</li>
+      <li><b>History per test</b> across launches shows whether a failure is new, recurring or flaky.</li>
+      <li><b>Failure triage</b>: each failure is classified as Product Bug, Automation Bug, System Issue, No Defect or To Investigate. <b>Auto-Analysis</b> (ML-based) suggests the type by matching logs of earlier, already-triaged failures. It saves hours every morning after a nightly run.</li>
+      <li>Dashboards and widgets: pass-rate trends, most-failing tests, flaky tests, launch comparison. Jira integration to raise bugs.</li>
+    </ul>
+```properties
+# src/test/resources/reportportal.properties
+rp.endpoint=https://reportportal.example.com
+rp.api.key=${RP_API_KEY}
+rp.project=web_regression
+rp.launch=nightly_ui
+```
+    <p>TestNG: add the <code>agent-java-testng</code> dependency and register <code>com.epam.reportportal.testng.ReportPortalTestNGListener</code>. Playwright: add <code>['@reportportal/agent-js-playwright', rpConfig]</code> to <code>reporter</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Other reports and logging: Allure, Extent, Log4j2</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><b>Allure</b>: rich HTML report with steps, attachments, history, categories and trends. Adapters exist for TestNG, JUnit, Cucumber, Playwright and REST Assured (logs every request and response).</li>
+      <li><b>Extent Reports</b>: an HTML report library for Java. Use <code>ThreadLocal&lt;ExtentTest&gt;</code> in parallel runs.</li>
+      <li><b>Log4j2 / SLF4J</b>: structured logs for every action (page, step, data), saved per test and attached to the report on failure.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Which quality and automation metrics do you track?</span><span class="t senior">Senior</span></summary><div class="a">
+    <ul>
+      <li><b>Automation coverage</b>: % of regression cases automated, and % of critical user journeys covered.</li>
+      <li><b>Pass rate</b> and <b>flaky rate</b> (tests that pass only on retry) per run and over time.</li>
+      <li><b>Execution time</b> of PR smoke and full regression.</li>
+      <li><b>Defect leakage</b> (bugs found in production vs before), and defects found by automation.</li>
+      <li><b>Maintenance effort</b>: time spent fixing tests vs writing new ones.</li>
+      <li>Always pair a metric with an action: "flaky rate went up after the new grid, so we pinned browser versions".</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">Agile</h3>
+
+  <details class="qa"><summary><span class="q">What is an SDET's role in Scrum ceremonies? What is shift-left?</span><span class="t hot">Both jobs</span></summary><div class="a">
+    <ul>
+      <li><b>Backlog refinement</b> (with "3 amigos": PO, dev, QA): question the acceptance criteria, find edge cases, raise testability needs (test IDs, API hooks, test data).</li>
+      <li><b>Sprint planning</b>: estimate testing and automation effort as part of each story, not as a separate later task.</li>
+      <li><b>Daily stand-up</b>: blockers, failing pipelines, defects that need a developer.</li>
+      <li><b>Sprint review</b>: demo with confidence; share quality status.</li>
+      <li><b>Retrospective</b>: bring data (escaped defects, flaky tests, slow pipeline) and propose fixes.</li>
+      <li><b>Definition of Done</b> includes: automated tests written and green in CI, no open critical defects, test notes updated.</li>
+      <li><b>Shift-left</b>: test earlier, by reviewing requirements, writing acceptance tests in Given/When/Then before coding, adding API and contract tests, and automating <b>in-sprint</b> rather than one sprint behind.</li>
+    </ul>
+  </div></details>
+</section>

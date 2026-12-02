@@ -1,0 +1,423 @@
+
+<!-- ===================== 08 SELENIUM / TESTNG / XPATH ===================== -->
+<section class="sec" id="selenium" data-short="Selenium · TestNG · XPath">
+  <div class="eyebrow">Section 08 · Technical round</div>
+  <h2>Selenium WebDriver, TestNG and advanced XPath</h2>
+  <p class="lead">Job 1 asks for "extensive Selenium WebDriver" and Job 2 for Selenium, TestNG and "advanced XPath strategies". Capgemini panels are traditionally Selenium-heavy, so expect rapid-fire questions here even in a Playwright interview.</p>
+  <div class="sec-tools">
+    <button class="chip-btn" type="button" data-open-all>Open all</button>
+    <button class="chip-btn" type="button" data-close-all>Close all</button>
+  </div>
+
+  <h3 class="sub">Selenium WebDriver</h3>
+
+  <details class="qa"><summary><span class="q">Explain Selenium WebDriver architecture (Selenium 4)</span><span class="t hot">Very common</span></summary><div class="a">
+    <ol>
+      <li><b>Client library</b> (Java bindings): your code calls <code>driver.findElement(...)</code>.</li>
+      <li>The binding turns it into a <b>W3C WebDriver</b> command, an HTTP request with a JSON body.</li>
+      <li>The <b>browser driver</b> (chromedriver, geckodriver, msedgedriver, safaridriver) receives it and</li>
+      <li>controls the <b>real browser</b> through its native automation interface, then returns a JSON response.</li>
+    </ol>
+    <p>Selenium 4 is fully W3C-compliant (the old JSON Wire Protocol is gone), so there's no translation layer and behaviour is more consistent across browsers. With <b>Grid</b>, the HTTP request goes to the Grid router first, which forwards it to a node.</p>
+    <p>The Selenium suite has three parts: <b>WebDriver</b> (the API), <b>Grid</b> (remote and parallel execution) and <b>IDE</b> (record and playback browser extension).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">What's new in Selenium 4?</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li>Full <b>W3C WebDriver</b> standard.</li>
+      <li><b>Relative locators</b>: <code>with(By.tagName("input")).below(By.id("email"))</code>, plus <code>above</code>, <code>toLeftOf</code>, <code>toRightOf</code>, <code>near</code>.</li>
+      <li><b>New window/tab API</b>: <code>driver.switchTo().newWindow(WindowType.TAB)</code>.</li>
+      <li><b>Element screenshots</b>: <code>element.getScreenshotAs(OutputType.FILE)</code>.</li>
+      <li><b>Chrome DevTools (CDP) and WebDriver BiDi</b>: network interception, console logs, basic auth, geolocation mocking.</li>
+      <li><b>Selenium Manager</b> (4.6+): downloads the matching driver automatically, so WebDriverManager or setting <code>webdriver.chrome.driver</code> is no longer needed.</li>
+      <li><b>Grid 4</b> rewritten: standalone, hub-node or fully distributed (router, distributor, session map, session queue, event bus, nodes), Docker-friendly, with observability.</li>
+      <li><b>Options classes</b> (<code>ChromeOptions</code>) replace <code>DesiredCapabilities</code>; waits take a <code>Duration</code>; <code>findElementById</code>-style methods were removed.</li>
+      <li><code>getDomAttribute()</code> and <code>getDomProperty()</code> make the old mixed <code>getAttribute()</code> explicit.</li>
+    </ul>
+```java
+import static org.openqa.selenium.support.locators.RelativeLocator.with;
+
+WebElement password = driver.findElement(with(By.tagName("input")).below(By.id("email")));
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Locator types in Selenium, and which you prefer</span><span class="t easy">Easy</span></summary><div class="a">
+    <p>Eight <code>By</code> strategies: <code>id</code>, <code>name</code>, <code>className</code>, <code>tagName</code>, <code>linkText</code>, <code>partialLinkText</code>, <code>cssSelector</code>, <code>xpath</code>.</p>
+    <p><b>Preference:</b> a dedicated test attribute (<code>data-testid</code>) → stable <code>id</code> → <code>name</code> → CSS → relative XPath (when you need text or upward/sibling navigation). Avoid absolute XPath, auto-generated ids (<code>id="ext-gen-4821"</code>) and index-based locators.</p>
+    <p class="say">I agree on data-testid attributes with developers for key elements. When I can't, I use id or name, then CSS, and XPath with axes only when I need text matching or need to move to a sibling or parent, for example in tables.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>findElement</code> vs <code>findElements</code></span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li><code>findElement</code> returns the first matching <code>WebElement</code> and throws <code>NoSuchElementException</code> if none match.</li>
+      <li><code>findElements</code> returns a <code>List&lt;WebElement&gt;</code>, which is <b>empty</b> if none match (no exception). It's handy for "is this element present?" checks: <code>driver.findElements(by).isEmpty()</code>.</li>
+      <li>Both respect the implicit wait. <code>findElements</code> waits the full implicit timeout before returning an empty list, which slows down "absence" checks.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Implicit vs explicit vs fluent wait. Why shouldn't you mix them?</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th></th><th>Implicit</th><th>Explicit (WebDriverWait)</th><th>Fluent (FluentWait)</th></tr></thead>
+      <tbody>
+        <tr><td>Scope</td><td>global, every <code>findElement</code></td><td>one condition at one place</td><td>one condition at one place</td></tr>
+        <tr><td>Waits for</td><td>presence in the DOM only</td><td>any condition: visible, clickable, text, URL, alert…</td><td>same, plus custom</td></tr>
+        <tr><td>Configure</td><td><code>driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10))</code></td><td><code>new WebDriverWait(driver, Duration.ofSeconds(10))</code></td><td>timeout + polling interval + ignored exceptions</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Don't mix them:</b> the Selenium docs warn it leads to unpredictable wait times. For example, waiting for an element to become <i>invisible</i> with an explicit wait while an implicit wait is also set can take much longer than either timeout, because each poll inside the explicit wait also waits implicitly. Pick explicit waits and set implicit to 0.</p>
+    <p><code>WebDriverWait</code> is itself a <code>FluentWait</code> with defaults (500 ms polling, ignores <code>NoSuchElementException</code>).</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Common Selenium exceptions: cause and fix</span><span class="t hot">Very common</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Exception</th><th>Usual cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>NoSuchElementException</code></td><td>wrong locator, not loaded yet, inside an iframe or another window</td><td>verify locator, explicit wait, switch frame or window</td></tr>
+        <tr><td><code>StaleElementReferenceException</code></td><td>the DOM re-rendered after you found the element</td><td>find it again; don't cache WebElements; wait for the refresh</td></tr>
+        <tr><td><code>ElementClickInterceptedException</code></td><td>an overlay, spinner, sticky header or cookie banner covers it</td><td>wait for the overlay to disappear, scroll, close the banner</td></tr>
+        <tr><td><code>ElementNotInteractableException</code></td><td>present but hidden, zero-size or disabled</td><td>wait for visible / clickable; target the right element</td></tr>
+        <tr><td><code>TimeoutException</code></td><td>explicit wait condition never became true</td><td>check the condition and locator; is the app slow or broken?</td></tr>
+        <tr><td><code>NoSuchFrameException</code> / <code>NoSuchWindowException</code> / <code>NoAlertPresentException</code></td><td>switching to something that isn't there (yet)</td><td><code>frameToBeAvailableAndSwitchToIt</code>, <code>numberOfWindowsToBe</code>, <code>alertIsPresent</code></td></tr>
+        <tr><td><code>InvalidSelectorException</code></td><td>syntax error in XPath or CSS</td><td>test the selector in DevTools ($x / $$)</td></tr>
+        <tr><td><code>SessionNotCreatedException</code></td><td>driver and browser versions don't match</td><td>Selenium Manager / update driver</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">StaleElementReferenceException in depth: why it happens and how you handle it</span><span class="t hot">Very common</span></summary><div class="a">
+    <p>A <code>WebElement</code> is a reference to one specific DOM node. If the page re-renders that node (AJAX refresh, React re-render, navigation, sorting a table), the old reference is <b>stale</b> even though an identical element is on screen.</p>
+    <ul>
+      <li>Store <code>By</code> locators in page objects, not <code>WebElement</code> fields, and find the element right before using it.</li>
+      <li>After an action that refreshes the DOM, wait for the refresh: <code>ExpectedConditions.stalenessOf(oldElement)</code>, then find again.</li>
+      <li>Last resort: a small retry wrapper that re-finds on stale (or <code>FluentWait.ignoring(StaleElementReferenceException.class)</code>).</li>
+      <li>Page Factory's <code>@CacheLookup</code> makes it worse on dynamic pages.</li>
+    </ul>
+    <p>Playwright doesn't have this problem because a <code>Locator</code> is re-resolved on every action.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">A click isn't working. What do you try, in order?</span><span class="t hot">Common</span></summary><div class="a">
+    <ol>
+      <li>Check the locator is unique and points at the clickable element (the <code>button</code>, not an inner <code>span</code>).</li>
+      <li><code>wait.until(ExpectedConditions.elementToBeClickable(by))</code>.</li>
+      <li>Wait for overlays and spinners to disappear (<code>invisibilityOfElementLocated</code>); close cookie banners.</li>
+      <li>Scroll into view (sticky headers often cover elements at the top).</li>
+      <li>Check whether it's inside an iframe or a shadow root.</li>
+      <li><code>Actions.moveToElement(el).click()</code>.</li>
+      <li>JavaScript click as a last resort, and say why it's risky: it bypasses what a real user experiences.</li>
+    </ol>
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>close()</code> vs <code>quit()</code>; <code>get()</code> vs <code>navigate().to()</code>; <code>getText()</code> vs <code>getAttribute("value")</code></span><span class="t easy">Quick-fire</span></summary><div class="a">
+    <ul>
+      <li><code>close()</code> closes the current window. <code>quit()</code> closes all windows and ends the session (driver process). Always <code>quit()</code> in teardown.</li>
+      <li><code>get(url)</code> loads a page and waits for the load event. <code>navigate().to(url)</code> does the same but belongs to the Navigation interface, which also has <code>back()</code>, <code>forward()</code> and <code>refresh()</code>.</li>
+      <li><code>getText()</code> returns the visible inner text. The value typed into an <code>&lt;input&gt;</code> is not text; read it with <code>getAttribute("value")</code> or <code>getDomProperty("value")</code>.</li>
+      <li><code>isDisplayed()</code>, <code>isEnabled()</code>, <code>isSelected()</code> report element state; <code>getCssValue("color")</code> reads styles.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Page Object Model vs Page Factory</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>POM</b> is a design pattern: one class per page, holding that page's locators and actions. Tests call methods; when the UI changes, you fix one place.</li>
+      <li><b>Page Factory</b> is a Selenium support class that implements POM with annotations: fields marked <code>@FindBy</code> are initialised as lazy proxies by <code>PageFactory.initElements(driver, this)</code>. Also <code>@FindBys</code> (AND), <code>@FindAll</code> (OR), <code>@CacheLookup</code> (cache the element).</li>
+      <li><b>Trade-offs:</b> Page Factory is concise, but the proxies can go stale on dynamic pages, <code>@CacheLookup</code> makes that worse, and explicit waits need <code>By</code> objects, which <code>@FindBy</code> fields don't give you. Many teams use plain <code>By</code>-based POM for that reason.</li>
+    </ul>
+```java
+public class LoginPageFactory {
+    @FindBy(id = "username") private WebElement username;
+    @FindBy(id = "password") private WebElement password;
+    @FindBy(css = "button[type='submit']") private WebElement loginBtn;
+
+    public LoginPageFactory(WebDriver driver) {
+        PageFactory.initElements(driver, this);
+    }
+
+    public void login(String u, String p) {
+        username.sendKeys(u);
+        password.sendKeys(p);
+        loginBtn.click();
+    }
+}
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Selenium Grid 4, Docker and Selenoid: how do you run tests remotely and in parallel?</span><span class="t jd2">Job 2</span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>Grid 4</b> runs as <code>standalone</code> (all in one), <code>hub</code> + <code>node</code>, or fully distributed. Tests connect with <code>new RemoteWebDriver(gridUrl, options)</code>; the grid routes each session to a node with that browser.</li>
+      <li><b>docker-selenium</b> provides official images (<code>selenium/standalone-chrome</code>, <code>selenium/hub</code>, <code>selenium/node-chrome</code>), usually started with <code>docker compose</code>.</li>
+      <li><b>Selenoid</b> (by Aerokube) is a lightweight Go implementation of the WebDriver hub. It starts <b>a fresh Docker container per browser session</b> and throws it away afterwards: perfect isolation, fast startup, low resource use. It supports live <b>VNC</b> viewing and <b>video recording</b> through Selenoid UI. Browsers are listed in <code>browsers.json</code>. Its Kubernetes counterpart is <b>Moon</b>.</li>
+    </ul>
+```java
+ChromeOptions options = new ChromeOptions();
+Map<String, Object> selenoidOptions = new HashMap<>();
+selenoidOptions.put("enableVNC", true);       // watch the session live in Selenoid UI
+selenoidOptions.put("enableVideo", true);     // record a video of the session
+selenoidOptions.put("name", "LoginTest");
+options.setCapability("selenoid:options", selenoidOptions);
+
+WebDriver driver = new RemoteWebDriver(URI.create("http://selenoid:4444/wd/hub").toURL(), options);
+```
+```yaml
+# docker-compose.yml: Selenium Grid 4 with Chrome and Firefox nodes
+services:
+  hub:
+    image: selenium/hub:latest            # pin a version in real projects
+    ports: ["4442:4442", "4443:4443", "4444:4444"]
+  chrome:
+    image: selenium/node-chrome:latest
+    shm_size: 2gb
+    depends_on: [hub]
+    environment:
+      - SE_EVENT_BUS_HOST=hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=4
+  firefox:
+    image: selenium/node-firefox:latest
+    shm_size: 2gb
+    depends_on: [hub]
+    environment:
+      - SE_EVENT_BUS_HOST=hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you handle CAPTCHA, OTP, SSL errors and basic-auth popups?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><b>CAPTCHA</b>: don't automate it; it exists to stop bots. Ask developers to disable it in test environments, whitelist test traffic, or use the provider's test keys (reCAPTCHA has official test keys that always pass).</li>
+      <li><b>OTP</b>: a fixed OTP or bypass flag in QA, read it through a test API or the DB, or use a test inbox / SMS API (Mailosaur-style services).</li>
+      <li><b>SSL certificate errors</b>: <code>options.setAcceptInsecureCerts(true)</code>. Playwright: <code>ignoreHTTPSErrors: true</code>.</li>
+      <li><b>Basic auth</b>: <code>https://user:pass@host/</code>, or Selenium 4 on Chromium: <code>((HasAuthentication) driver).register(UsernameAndPassword.of("u", "p"))</code>. Playwright: <code>httpCredentials</code> in the config.</li>
+      <li><b>Native OS dialogs</b> (file picker, print): Selenium can't touch them. Send keys to <code>input[type=file]</code> instead, or use the browser's download preferences.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Headless mode, browser options and screenshots</span><span class="t easy">Easy</span></summary><div class="a">
+```java
+ChromeOptions options = new ChromeOptions();
+options.addArguments("--headless=new", "--window-size=1920,1080", "--disable-gpu");
+options.addArguments("--incognito");
+options.setAcceptInsecureCerts(true);
+options.setPageLoadStrategy(PageLoadStrategy.EAGER);    // don't wait for every image
+WebDriver driver = new ChromeDriver(options);
+
+// Page screenshot
+File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+Files.copy(src.toPath(), Paths.get("target/page.png"), StandardCopyOption.REPLACE_EXISTING);
+
+// Element screenshot (Selenium 4)
+File logo = driver.findElement(By.id("logo")).getScreenshotAs(OutputType.FILE);
+```
+    <p>Headless runs faster and is what CI uses, but always give it a fixed window size: the default headless viewport is small, so responsive layouts can hide elements.</p>
+  </div></details>
+
+  <h3 class="sub">Advanced XPath &amp; CSS</h3>
+
+  <details class="qa"><summary><span class="q">Absolute vs relative XPath; key functions</span><span class="t hot">Very common</span></summary><div class="a">
+    <ul>
+      <li><b>Absolute</b>: starts with a single <code>/</code> from the root: <code>/html/body/div[2]/form/input[1]</code>. It breaks on any layout change. Never use it.</li>
+      <li><b>Relative</b>: starts with <code>//</code> and searches anywhere: <code>//input[@name='email']</code>.</li>
+    </ul>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Need</th><th>XPath</th></tr></thead>
+      <tbody>
+        <tr><td>Exact text</td><td><code>//button[text()='Login']</code></td></tr>
+        <tr><td>Text, ignoring extra spaces and nested tags</td><td><code>//button[normalize-space()='Add to cart']</code></td></tr>
+        <tr><td>Partial attribute or text</td><td><code>//div[contains(@class,'toast')]</code>, <code>//p[contains(.,'Welcome')]</code></td></tr>
+        <tr><td>Dynamic id prefix</td><td><code>//input[starts-with(@id,'user_')]</code></td></tr>
+        <tr><td>Several conditions</td><td><code>//input[@type='text' and @name='q']</code>, <code>or</code></td></tr>
+        <tr><td>Exclude</td><td><code>//li[not(contains(@class,'disabled'))]</code></td></tr>
+        <tr><td>Position</td><td><code>(//a[@class='result'])[1]</code>, <code>[last()]</code>, <code>[position()&lt;=3]</code></td></tr>
+        <tr><td>Has a child that…</td><td><code>//div[@class='card'][.//h3[text()='Laptop']]</code></td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Trap:</b> <code>text()</code> only matches the element's own direct text node. <code>&lt;button&gt;&lt;span&gt;Login&lt;/span&gt;&lt;/button&gt;</code> fails with <code>//button[text()='Login']</code> but works with <code>//button[normalize-space()='Login']</code> or <code>//button[.='Login']</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">XPath axes with real examples</span><span class="t hot">Job 2: "advanced XPath"</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Axis</th><th>Selects</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><code>parent::</code></td><td>direct parent</td><td><code>//input[@id='email']/parent::div</code></td></tr>
+        <tr><td><code>ancestor::</code></td><td>any level up</td><td><code>//span[text()='Delete']/ancestor::tr</code></td></tr>
+        <tr><td><code>child::</code></td><td>direct children</td><td><code>//ul[@id='menu']/child::li</code></td></tr>
+        <tr><td><code>descendant::</code></td><td>any level down</td><td><code>//div[@class='card']/descendant::button</code></td></tr>
+        <tr><td><code>following-sibling::</code></td><td>later siblings, same parent</td><td><code>//label[normalize-space()='Email']/following-sibling::input</code></td></tr>
+        <tr><td><code>preceding-sibling::</code></td><td>earlier siblings, same parent</td><td><code>//td[text()='Ravi']/preceding-sibling::td[1]</code></td></tr>
+        <tr><td><code>following::</code></td><td>everything after in the document</td><td><code>//h2[text()='Billing']/following::input[1]</code></td></tr>
+        <tr><td><code>preceding::</code></td><td>everything before in the document</td><td><code>//button[text()='Next']/preceding::input[1]</code></td></tr>
+        <tr><td><code>ancestor-or-self::</code> / <code>descendant-or-self::</code></td><td>including the node itself</td><td><code>//*[@id='x']/ancestor-or-self::section</code></td></tr>
+      </tbody>
+    </table></div>
+    <p class="say">When there's no unique attribute, I anchor on something stable and human-readable, usually a label or a cell text, then move with axes. For example, to click Edit for a user in a table I find the cell with the name, go up to the row with ancestor::tr, then down to the Edit button.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">XPath practice: write a locator for each scenario</span><span class="t hot">Live exercise</span></summary><div class="a">
+    <ol>
+      <li><b>Button with exact visible text "Add to cart":</b><br><code>//button[normalize-space()='Add to cart']</code></li>
+      <li><b>Input whose id is <code>user_8421</code> (number changes every load):</b><br><code>//input[starts-with(@id,'user_')]</code></li>
+      <li><b>Price of product "iPhone 15" in a grid of product cards:</b><br><code>//div[contains(@class,'card')][.//h3[normalize-space()='iPhone 15']]//span[contains(@class,'price')]</code></li>
+      <li><b>Checkbox in the table row of user "John":</b><br><code>//tr[td[normalize-space()='John']]//input[@type='checkbox']</code></li>
+      <li><b>Email column (3rd) for user "John":</b><br><code>//td[normalize-space()='John']/following-sibling::td[2]</code></li>
+      <li><b>Second link in the navigation (in the whole result):</b><br><code>(//nav//a)[2]</code></li>
+      <li><b>Last row of the orders table:</b><br><code>//table[@id='orders']//tbody/tr[last()]</code></li>
+      <li><b>Input linked to the label "Email" by its <code>for</code> attribute:</b><br><code>//input[@id=//label[normalize-space()='Email']/@for]</code></li>
+      <li><b>Element with class exactly containing the token "active" (not "inactive"):</b><br><code>//li[contains(concat(' ', normalize-space(@class), ' '), ' active ')]</code></li>
+      <li><b>Heading containing "welcome" in any case:</b><br><code>//h1[contains(translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'welcome')]</code></li>
+      <li><b>Text containing an apostrophe (Don't miss):</b><br><code>//p[text()="Don't miss"]</code> (use double quotes inside)</li>
+      <li><b>Delete button for the row whose status is "Failed":</b><br><code>//td[normalize-space()='Failed']/ancestor::tr//button[@aria-label='Delete']</code></li>
+    </ol>
+    <div class="callout warn"><b class="h">Index trap</b><p><code>//div//a[2]</code> means "every <code>a</code> that is the 2nd <code>a</code> child of its parent", which can match many. <code>(//div//a)[2]</code> means "the 2nd match in the whole result". Interviewers love this one.</p></div>
+    <p>Practise in Chrome DevTools: in the Console, <code>$x("//button[normalize-space()='Login']")</code> runs an XPath and <code>$$("css")</code> runs a CSS selector. In the Elements panel, <kbd>Ctrl</kbd>+<kbd>F</kbd> accepts both.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">CSS selector vs XPath, and CSS syntax you must know</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>CSS</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>#login</code>, <code>.btn.primary</code></td><td>id; element with both classes</td></tr>
+        <tr><td><code>input[name='q']</code></td><td>attribute equals</td></tr>
+        <tr><td><code>[id^='user_']</code>, <code>[href$='.pdf']</code>, <code>[class*='toast']</code></td><td>starts with, ends with, contains</td></tr>
+        <tr><td><code>form &gt; input</code> / <code>form input</code></td><td>direct child / any descendant</td></tr>
+        <tr><td><code>label + input</code> / <code>h2 ~ p</code></td><td>next sibling / any later sibling</td></tr>
+        <tr><td><code>li:nth-child(2)</code>, <code>tr:last-child</code>, <code>p:nth-of-type(3)</code></td><td>position</td></tr>
+        <tr><td><code>button:not([disabled])</code></td><td>negation</td></tr>
+        <tr><td><code>tr:has(td.failed)</code></td><td>parent that contains… (modern browsers)</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><b>CSS:</b> shorter, readable, usually a little faster, works inside shadow DOM. It can't match by <b>text</b>, and can only go "up" with <code>:has()</code>.</li>
+      <li><b>XPath:</b> can match text, walk to parents and siblings with axes, and use functions. It's more powerful for tables and forms, and more verbose.</li>
+    </ul>
+  </div></details>
+
+  <h3 class="sub">TestNG</h3>
+
+  <details class="qa"><summary><span class="q">TestNG annotations and their execution order</span><span class="t hot">Asked every time</span></summary><div class="a">
+```none
+@BeforeSuite      once before everything in the suite
+  @BeforeTest     before each <test> tag in testng.xml   (NOT before each @Test method!)
+    @BeforeClass  once before the first method of the class
+      @BeforeGroups
+        @BeforeMethod   before EACH @Test method
+          @Test
+        @AfterMethod    after EACH @Test method
+      @AfterGroups
+    @AfterClass
+  @AfterTest
+@AfterSuite
+```
+    <p>Typical use: <code>@BeforeSuite</code> for reports and environment config; <code>@BeforeMethod</code> to start the browser; <code>@AfterMethod(alwaysRun = true)</code> to quit it; <code>@AfterSuite</code> to flush reports.</p>
+    <div class="callout warn"><b class="h">Trap</b><p><code>@BeforeTest</code> runs before a <code>&lt;test&gt;</code> block in <code>testng.xml</code>, not before every <code>@Test</code> method. That's <code>@BeforeMethod</code>.</p></div>
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>@Test</code> attributes: priority, dependsOnMethods, groups, enabled, invocationCount, timeOut, expectedExceptions</span><span class="t hot">Common</span></summary><div class="a">
+```java
+@Test(priority = 1, groups = {"smoke", "login"})
+public void login() { }
+
+@Test(priority = 2, dependsOnMethods = "login")          // skipped (not failed) if login fails
+public void addToCart() { }
+
+@Test(enabled = false)                                     // temporarily disabled
+public void wip() { }
+
+@Test(invocationCount = 5, threadPoolSize = 5)             // run 5 times, in parallel
+public void loadSmoke() { }
+
+@Test(timeOut = 5000)                                      // fail if it takes > 5 s
+public void fastApi() { }
+
+@Test(expectedExceptions = IllegalArgumentException.class) // passes only if this is thrown
+public void rejectsNegativeQty() { cart.add(-1); }
+
+@Test(dependsOnGroups = "smoke", alwaysRun = true)         // run even if a dependency failed
+public void cleanup() { }
+```
+    <ul>
+      <li>Default priority is <b>0</b>; <b>lower runs first</b>; negatives are allowed. Tests with the same priority (or none) run in <b>alphabetical order</b> of method name.</li>
+      <li>Good practice: avoid <code>priority</code> and <code>dependsOnMethods</code> for ordering business flows. Independent tests parallelise and don't cascade failures.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q"><code>@DataProvider</code> vs <code>@Parameters</code></span><span class="t hot">Common</span></summary><div class="a">
+    <ul>
+      <li><b>@Parameters</b> reads simple values from <code>testng.xml</code> (<code>&lt;parameter name="browser" value="chrome"/&gt;</code>). One value per run, used for configuration such as browser or environment.</li>
+      <li><b>@DataProvider</b> is a method returning <code>Object[][]</code> (or <code>Iterator&lt;Object[]&gt;</code>). The test runs <b>once per row</b>, so it's for test data. It can read Excel, JSON or a DB; <code>parallel = true</code> runs rows in parallel; it can live in another class with <code>dataProviderClass</code>.</li>
+    </ul>
+```java
+@DataProvider(name = "logins", parallel = true)
+public Object[][] logins() {
+    return new Object[][] {
+        {"locked_user", "secret", "User is locked"},
+        {"", "secret", "Username is required"},
+        {"standard_user", "", "Password is required"},
+    };
+}
+
+@Test(dataProvider = "logins")
+public void invalidLogin(String user, String pass, String error) { /* ... */ }
+```
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Hard assert vs soft assert</span><span class="t hot">Asked every time</span></summary><div class="a">
+    <ul>
+      <li><b>Hard assert</b> (<code>Assert.assertEquals</code>): stops the test at the first failure (throws <code>AssertionError</code>).</li>
+      <li><b>Soft assert</b> (<code>SoftAssert</code>): records failures and continues; <code>assertAll()</code> at the end reports all of them together. Forget <code>assertAll()</code> and the test passes silently.</li>
+    </ul>
+```java
+SoftAssert soft = new SoftAssert();              // new instance per test (thread safety)
+soft.assertEquals(profile.getName(), "Asha");
+soft.assertEquals(profile.getCity(), "Hyderabad");
+soft.assertTrue(profile.isVerified(), "Profile should be verified");
+soft.assertAll();                                 // throws if any of the above failed
+```
+    <p>Use soft asserts to validate many fields on one screen; use hard asserts when later steps can't continue meaningfully. Playwright's equivalent is <code>expect.soft()</code>.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">TestNG listeners: which ones have you used?</span><span class="t med">Medium</span></summary><div class="a">
+    <ul>
+      <li><code>ITestListener</code>: <code>onTestStart</code>, <code>onTestSuccess</code>, <code>onTestFailure</code>, <code>onTestSkipped</code>. Used for screenshots, logging, and report hooks (Extent, ReportPortal).</li>
+      <li><code>ISuiteListener</code>: before and after the whole suite.</li>
+      <li><code>IRetryAnalyzer</code>: decides whether to re-run a failed test.</li>
+      <li><code>IAnnotationTransformer</code>: changes annotations at runtime, for example applying the retry analyzer to every test.</li>
+      <li><code>IReporter</code>: builds a custom report at the end.</li>
+      <li>Register them with <code>@Listeners({...})</code> on a class, in <code>testng.xml</code> <code>&lt;listeners&gt;</code>, or through ServiceLoader.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">Parallel execution in TestNG and keeping it thread-safe</span><span class="t hot">Senior must-know</span></summary><div class="a">
+    <ul>
+      <li><code>&lt;suite parallel="methods|classes|tests|instances" thread-count="4"&gt;</code>.</li>
+      <li><b>Thread safety:</b> <code>ThreadLocal&lt;WebDriver&gt;</code> (see <a href="#scripts">DriverFactory</a>); no <code>static</code> mutable state in pages or tests; a new <code>SoftAssert</code> per test; unique test data per thread (users, orders); thread-safe reporting (Extent with <code>ThreadLocal&lt;ExtentTest&gt;</code>).</li>
+      <li><code>parallel="methods"</code> with page-object fields on the test class can still collide; prefer creating page objects inside the test method.</li>
+      <li>Scale beyond one machine with Grid or Selenoid, and in CI split suites across agents.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">How do you re-run only the failed tests?</span><span class="t easy">Easy</span></summary><div class="a">
+    <ul>
+      <li>TestNG writes <code>test-output/testng-failed.xml</code> after every run. Run that file as a suite.</li>
+      <li>Automatic: <code>IRetryAnalyzer</code> (in-run retries).</li>
+      <li>In Jenkins: a second stage that runs <code>testng-failed.xml</code> when the first stage fails.</li>
+      <li>Playwright: <code>npx playwright test --last-failed</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="qa"><summary><span class="q">TestNG vs JUnit 5</span><span class="t med">Medium</span></summary><div class="a">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th></th><th>TestNG</th><th>JUnit 5</th></tr></thead>
+      <tbody>
+        <tr><td>Setup per test</td><td><code>@BeforeMethod</code></td><td><code>@BeforeEach</code></td></tr>
+        <tr><td>Once per class</td><td><code>@BeforeClass</code> (instance method)</td><td><code>@BeforeAll</code> (static by default)</td></tr>
+        <tr><td>Grouping</td><td><code>groups</code></td><td><code>@Tag</code></td></tr>
+        <tr><td>Data-driven</td><td><code>@DataProvider</code></td><td><code>@ParameterizedTest</code> + <code>@CsvSource</code>/<code>@MethodSource</code></td></tr>
+        <tr><td>Dependencies</td><td><code>dependsOnMethods</code></td><td>not supported (by design)</td></tr>
+        <tr><td>Suite config</td><td><code>testng.xml</code></td><td><code>@Suite</code>, <code>junit-platform.properties</code></td></tr>
+        <tr><td>Parallel</td><td>built in via XML</td><td>config properties</td></tr>
+        <tr><td>Extensibility</td><td>listeners</td><td>extensions (<code>@ExtendWith</code>)</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+</section>
