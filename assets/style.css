@@ -364,24 +364,24 @@ pre.code .lang {
 /* ---------- Home ---------- */
 .hero {
   margin-top: 40px; padding: 34px 34px 30px; border-radius: 18px;
-  background: var(--ink); color: var(--bg); position: relative; overflow: hidden;
+  background: #15171c; color: #f3f2ed; position: relative; overflow: hidden; border: 1px solid var(--line);
 }
 .hero::after {
   content: ""; position: absolute; right: -60px; top: -60px; width: 280px; height: 280px;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%);
   opacity: .55; pointer-events: none;
 }
-.hero .eyebrow { color: color-mix(in srgb, var(--bg) 70%, transparent); }
+.hero .eyebrow { color: color-mix(in srgb, #f3f2ed 70%, transparent); }
 .hero h1 { font: 600 40px/1.1 var(--serif); letter-spacing: -.015em; margin-bottom: 14px; max-width: 18ch; }
-.hero p { color: color-mix(in srgb, var(--bg) 82%, transparent); font-size: 17px; max-width: 60ch; }
+.hero p { color: color-mix(in srgb, #f3f2ed 82%, transparent); font-size: 17px; max-width: 60ch; }
 .countdown { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; position: relative; z-index: 1; }
 .cd-box {
-  border: 1px solid color-mix(in srgb, var(--bg) 22%, transparent); border-radius: 10px; padding: 10px 14px; min-width: 86px;
-  background: color-mix(in srgb, var(--bg) 6%, transparent);
+  border: 1px solid color-mix(in srgb, #f3f2ed 22%, transparent); border-radius: 10px; padding: 10px 14px; min-width: 86px;
+  background: color-mix(in srgb, #f3f2ed 6%, transparent);
 }
-.cd-box b { display: block; font: 600 26px/1 var(--mono); color: var(--bg); }
-.cd-box span { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--bg) 65%, transparent); }
-.cd-note { align-self: center; font-size: 14px; color: color-mix(in srgb, var(--bg) 75%, transparent); }
+.cd-box b { display: block; font: 600 26px/1 var(--mono); color: #f3f2ed; }
+.cd-box span { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, #f3f2ed 65%, transparent); }
+.cd-note { align-self: center; font-size: 14px; color: color-mix(in srgb, #f3f2ed 75%, transparent); }
 
 .jd-card h4 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .jd-card ul { font-size: 14.5px; margin-bottom: 0; }
@@ -512,6 +512,7 @@ pre.code .lang {
   .sec h2 { font-size: 27px; }
   .lead { font-size: 16px; }
   .qa > summary { padding: 12px 40px 12px 14px; }
+  .qa > summary .q { flex-basis: calc(100% - 30px); }
   .qa .a { padding: 2px 14px 14px; }
   pre.code > code { font-size: 12.5px; padding: 0 12px; }
   .round { grid-template-columns: 1fr; }
